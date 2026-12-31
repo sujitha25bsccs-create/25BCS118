@@ -15,6 +15,9 @@ function loadInitialState() {
       ...INITIAL_STATE,
       ...parsed,
       oxygenAlerts: Array.isArray(parsed.oxygenAlerts) ? parsed.oxygenAlerts : [],
+      healthRecords: Array.isArray(parsed.healthRecords)
+        ? parsed.healthRecords
+        : INITIAL_STATE.healthRecords,
       populationLogs: Array.isArray(parsed.populationLogs)
         ? parsed.populationLogs
         : INITIAL_STATE.populationLogs,
@@ -353,6 +356,48 @@ function farmReducer(state, action) {
       return {
         ...state,
         populationLogs: (state.populationLogs || []).filter((l) => l.id !== action.payload),
+      };
+
+    case 'ADD_HEALTH_RECORD':
+      return {
+        ...state,
+        healthRecords: [action.payload, ...(state.healthRecords || [])],
+      };
+
+    case 'UPDATE_HEALTH_RECORD':
+      return {
+        ...state,
+        healthRecords: (state.healthRecords || []).map((r) =>
+          r.id === action.payload.id ? { ...r, ...action.payload } : r
+        ),
+      };
+
+    case 'ADD_TREATMENT_STEP': {
+      const { recordId, treatment, deductQty = 0 } = action.payload;
+      const updatedInventory =
+        treatment.inventoryId && deductQty > 0
+          ? state.inventory.map((inv) =>
+              inv.id === treatment.inventoryId
+                ? { ...inv, quantity: Math.max(0, Number((inv.quantity - deductQty).toFixed(1))) }
+                : inv
+            )
+          : state.inventory;
+
+      return {
+        ...state,
+        inventory: updatedInventory,
+        healthRecords: (state.healthRecords || []).map((r) =>
+          r.id === recordId
+            ? { ...r, treatments: [treatment, ...(r.treatments || [])] }
+            : r
+        ),
+      };
+    }
+
+    case 'DELETE_HEALTH_RECORD':
+      return {
+        ...state,
+        healthRecords: (state.healthRecords || []).filter((r) => r.id !== action.payload),
       };
 
     case 'ADD_TASK':

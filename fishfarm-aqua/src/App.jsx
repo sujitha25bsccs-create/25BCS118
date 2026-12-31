@@ -12,6 +12,7 @@ import { PopulationTracking } from './pages/PopulationTracking';
 import { OxygenMonitor } from './pages/OxygenMonitor';
 import { WaterQuality } from './pages/WaterQuality';
 import { Feeding } from './pages/Feeding';
+import { FishHealth } from './pages/FishHealth';
 import { Harvests } from './pages/Harvests';
 import { Inventory } from './pages/Inventory';
 import { AlertsTasks } from './pages/AlertsTasks';
@@ -70,6 +71,8 @@ function AppContent() {
         return <WaterQuality />;
       case 'feeding':
         return <Feeding />;
+      case 'health':
+        return <FishHealth />;
       case 'harvests':
         return <Harvests />;
       case 'inventory':
