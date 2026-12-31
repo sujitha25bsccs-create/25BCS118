@@ -24,7 +24,7 @@ import {
 } from '../utils/formatters';
 
 export function WaterQuality() {
-  const { state, dispatch, notify } = useFarm();
+  const { state, dispatch, notify, triggerOxygenAlert } = useFarm();
   const isDark = state.settings.theme === 'dark';
   const [selectedPondId, setSelectedPondId] = useState(state.ponds[0]?.id || 'all');
   const [modalOpen, setModalOpen] = useState(false);
@@ -79,13 +79,24 @@ export function WaterQuality() {
       note: form.note.trim(),
     };
     dispatch({ type: 'ADD_WATER_LOG', payload: newLog });
+    const pond = state.ponds.find((p) => p.id === newLog.pondId);
     const evalRes = evaluateWaterReading(newLog, state.settings.thresholds);
-    notify(
-      evalRes.severity === 'optimal'
-        ? 'Water reading logged — all optimal'
-        : `Reading logged with ${evalRes.severity} alert`,
-      evalRes.severity === 'optimal' ? 'success' : 'error'
-    );
+    if (pond && newLog.dissolvedOxygen < state.settings.thresholds.doMin) {
+      triggerOxygenAlert({
+        pond,
+        doValue: newLog.dissolvedOxygen,
+        condition:
+          newLog.dissolvedOxygen < state.settings.thresholds.doCritical ? 'critical' : 'low',
+        source: 'Manual Reading',
+      });
+    } else {
+      notify(
+        evalRes.severity === 'optimal'
+          ? 'Water reading logged — all optimal'
+          : `Reading logged with ${evalRes.severity} alert`,
+        evalRes.severity === 'optimal' ? 'success' : 'error'
+      );
+    }
     setModalOpen(false);
     setForm((prev) => ({ ...prev, note: '' }));
   };

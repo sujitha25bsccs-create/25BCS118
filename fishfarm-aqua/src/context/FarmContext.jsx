@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useState } from 'react';
 import { INITIAL_STATE } from '../data/seedData';
 import { evaluateWaterReading, generateId } from '../utils/formatters';
+import { getOxygenCondition } from '../components/ui/OxygenStatusIndicator';
+import { playOxygenAlertChime } from '../utils/alertSound';
 
 const STORAGE_KEY = 'aquaflow_farm_state_v1';
 
@@ -12,9 +14,11 @@ function loadInitialState() {
     return {
       ...INITIAL_STATE,
       ...parsed,
+      oxygenAlerts: Array.isArray(parsed.oxygenAlerts) ? parsed.oxygenAlerts : [],
       settings: {
         ...INITIAL_STATE.settings,
         ...(parsed.settings || {}),
+        alertSound: parsed.settings?.alertSound ?? true,
         thresholds: {
           ...INITIAL_STATE.settings.thresholds,
           ...(parsed.settings?.thresholds || {}),
@@ -225,6 +229,84 @@ function farmReducer(state, action) {
     case 'RESTORE_ALERTS':
       return { ...state, resolvedAlerts: [] };
 
+    case 'UPSERT_OXYGEN_ALERT': {
+      const { pondId, pondCode, pondName, doValue, safeLimit, condition, source } = action.payload;
+      const list = state.oxygenAlerts || [];
+      const existingIdx = list.findIndex((a) => a.pondId === pondId && a.status === 'active');
+      const nowIso = new Date().toISOString();
+
+      if (existingIdx >= 0) {
+        const current = list[existingIdx];
+        const updated = {
+          ...current,
+          doValue,
+          safeLimit,
+          condition,
+          source: source || current.source,
+          updatedAt: nowIso,
+          acknowledged: current.condition === condition ? current.acknowledged : false,
+        };
+        const nextList = [...list];
+        nextList[existingIdx] = updated;
+        return { ...state, oxygenAlerts: nextList };
+      }
+
+      const newAlert = {
+        id: generateId('ox'),
+        pondId,
+        pondCode,
+        pondName,
+        doValue,
+        safeLimit,
+        condition,
+        source: source || 'Live Monitor',
+        status: 'active',
+        acknowledged: false,
+        triggeredAt: nowIso,
+        updatedAt: nowIso,
+        recoveredAt: null,
+      };
+      return {
+        ...state,
+        oxygenAlerts: [newAlert, ...list].slice(0, 50),
+      };
+    }
+
+    case 'RESOLVE_OXYGEN_ALERT_BY_POND': {
+      const { pondId, doValue } = action.payload;
+      const nowIso = new Date().toISOString();
+      return {
+        ...state,
+        oxygenAlerts: (state.oxygenAlerts || []).map((a) =>
+          a.pondId === pondId && a.status === 'active'
+            ? { ...a, status: 'recovered', recoveredAt: nowIso, recoveredDo: doValue }
+            : a
+        ),
+      };
+    }
+
+    case 'ACK_OXYGEN_ALERT':
+      return {
+        ...state,
+        oxygenAlerts: (state.oxygenAlerts || []).map((a) =>
+          a.id === action.payload ? { ...a, acknowledged: true } : a
+        ),
+      };
+
+    case 'ACK_ALL_OXYGEN_ALERTS':
+      return {
+        ...state,
+        oxygenAlerts: (state.oxygenAlerts || []).map((a) =>
+          a.status === 'active' ? { ...a, acknowledged: true } : a
+        ),
+      };
+
+    case 'CLEAR_RECOVERED_OXYGEN_ALERTS':
+      return {
+        ...state,
+        oxygenAlerts: (state.oxygenAlerts || []).filter((a) => a.status === 'active'),
+      };
+
     case 'UPDATE_SETTINGS':
       return {
         ...state,
@@ -283,6 +365,77 @@ export function FarmProvider({ children }) {
   const dismissToast = (id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
+
+  // Automatically sync pond baseline DO readings with persistent oxygenAlerts whenever ponds or thresholds change
+  useEffect(() => {
+    const { thresholds } = state.settings;
+    state.ponds.forEach((pond) => {
+      if (pond.status === 'maintenance') return;
+      const doVal = pond.waterParams.dissolvedOxygen;
+      const condition = getOxygenCondition(doVal, thresholds);
+      const existingActive = (state.oxygenAlerts || []).find(
+        (a) => a.pondId === pond.id && a.status === 'active'
+      );
+
+      if (condition === 'low' || condition === 'critical') {
+        if (!existingActive || existingActive.condition !== condition) {
+          dispatch({
+            type: 'UPSERT_OXYGEN_ALERT',
+            payload: {
+              pondId: pond.id,
+              pondCode: pond.code,
+              pondName: pond.name,
+              doValue: doVal,
+              safeLimit: thresholds.doMin,
+              condition,
+              source: 'Sensor Reading',
+            },
+          });
+        }
+      } else if (existingActive && existingActive.source !== 'Live Stream') {
+        dispatch({
+          type: 'RESOLVE_OXYGEN_ALERT_BY_POND',
+          payload: { pondId: pond.id, doValue: doVal },
+        });
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.ponds, state.settings.thresholds.doMin, state.settings.thresholds.doCritical]);
+
+  const triggerOxygenAlert = ({ pond, doValue, condition, source = 'Live Stream' }) => {
+    dispatch({
+      type: 'UPSERT_OXYGEN_ALERT',
+      payload: {
+        pondId: pond.id,
+        pondCode: pond.code,
+        pondName: pond.name,
+        doValue,
+        safeLimit: state.settings.thresholds.doMin,
+        condition,
+        source,
+      },
+    });
+    notify(
+      `${condition === 'critical' ? 'CRITICAL' : 'LOW'} Oxygen Alert: ${pond.code} dropped to ${Number(doValue).toFixed(1)} mg/L (limit: ${state.settings.thresholds.doMin} mg/L)`,
+      'error'
+    );
+    if (state.settings.alertSound) {
+      playOxygenAlertChime(condition);
+    }
+  };
+
+  const resolveOxygenAlertByPond = (pond, doValue) => {
+    dispatch({
+      type: 'RESOLVE_OXYGEN_ALERT_BY_POND',
+      payload: { pondId: pond.id, doValue },
+    });
+    notify(`${pond.code} oxygen recovered to Normal (${Number(doValue).toFixed(1)} mg/L)`, 'success');
+  };
+
+  const activeOxygenAlerts = useMemo(
+    () => (state.oxygenAlerts || []).filter((a) => a.status === 'active' && !a.acknowledged),
+    [state.oxygenAlerts]
+  );
 
   // Auto-generated smart alerts from live pond water params and inventory
   const alerts = useMemo(() => {
@@ -345,6 +498,9 @@ export function FarmProvider({ children }) {
     state,
     dispatch,
     alerts,
+    activeOxygenAlerts,
+    triggerOxygenAlert,
+    resolveOxygenAlertByPond,
     toasts,
     notify,
     dismissToast,

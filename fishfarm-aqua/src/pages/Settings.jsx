@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Download, RotateCcw, Save, Upload } from 'lucide-react';
+import { BellRing, Download, RotateCcw, Save, Upload } from 'lucide-react';
 import { useFarm } from '../context/FarmContext';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -7,7 +7,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { FormField, inputClass, selectClass } from '../components/ui/FormField';
 
 export function Settings() {
-  const { state, dispatch, notify } = useFarm();
+  const { state, dispatch, notify, triggerOxygenAlert } = useFarm();
   const [form, setForm] = useState(state.settings);
   const [resetOpen, setResetOpen] = useState(false);
   const fileRef = useRef(null);
@@ -216,10 +216,37 @@ export function Settings() {
               />
             </FormField>
           </div>
-          <div className="flex justify-end mt-5">
-            <Button type="submit">
-              <Save className="w-4 h-4" /> Save Settings
-            </Button>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-5 pt-4 border-t border-sky-100 dark:border-slate-800">
+            <label className="inline-flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-ocean-900 dark:text-slate-200">
+              <input
+                type="checkbox"
+                checked={Boolean(form.alertSound)}
+                onChange={(e) => setForm({ ...form, alertSound: e.target.checked })}
+                className="w-4 h-4 rounded border-sky-300 text-ocean-600 focus:ring-ocean-500"
+              />
+              Play audio chime when oxygen drops below safe limit
+            </label>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  const target = state.ponds.find((p) => p.status !== 'maintenance') || state.ponds[0];
+                  if (!target) return;
+                  triggerOxygenAlert({
+                    pond: target,
+                    doValue: Math.max(2.5, Number(form.thresholds.doCritical) - 0.3),
+                    condition: 'critical',
+                    source: 'Test Alert',
+                  });
+                }}
+              >
+                <BellRing className="w-4 h-4" /> Test Low DO Alert
+              </Button>
+              <Button type="submit">
+                <Save className="w-4 h-4" /> Save Settings
+              </Button>
+            </div>
           </div>
         </Card>
       </form>

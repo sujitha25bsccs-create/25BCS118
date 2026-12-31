@@ -103,7 +103,7 @@ function OxygenRadialGauge({ value, max = 10, status }) {
 }
 
 export function OxygenMonitor() {
-  const { state, dispatch, notify } = useFarm();
+  const { state, dispatch, notify, triggerOxygenAlert, resolveOxygenAlertByPond } = useFarm();
   const isDark = state.settings.theme === 'dark';
   const { thresholds } = state.settings;
 
@@ -159,55 +159,66 @@ export function OxygenMonitor() {
 
   const aeratorsRef = useRef(aerators);
   aeratorsRef.current = aerators;
+  const readingsRef = useRef(readings);
+  readingsRef.current = readings;
 
   const pushEvent = (level, msg) => {
     setEvents((prev) => [{ id: generateId('ev'), time: formatClock(), level, msg }, ...prev].slice(0, 12));
   };
 
   const stepTelemetry = () => {
+    const prevMap = readingsRef.current;
     const nextPoint = { time: formatClock() };
-    setReadings((prev) => {
-      const next = { ...prev };
-      monitoredPonds.forEach((pond) => {
-        const curr = prev[pond.id] || {
-          do: pond.waterParams.dissolvedOxygen,
-          prevDo: pond.waterParams.dissolvedOxygen,
-          temp: pond.waterParams.temperature,
-        };
-        const boosted = Boolean(aeratorsRef.current[pond.id]);
-        const drift = boosted
-          ? 0.08 + Math.random() * 0.12
-          : (Math.random() - 0.5) * 0.24;
-        // Soft pull gently toward baseline if not boosted
-        const pull = boosted ? 0 : (pond.waterParams.dissolvedOxygen - curr.do) * 0.06;
-        const nextDo = Number(
-          Math.max(2.4, Math.min(9.6, curr.do + drift + pull)).toFixed(2)
-        );
-        const nextTemp = Number(
-          Math.max(18, Math.min(35, curr.temp + (Math.random() - 0.5) * 0.08)).toFixed(1)
-        );
+    const nextReadings = { ...prevMap };
+    const alertsToFire = [];
+    const recoveries = [];
 
-        next[pond.id] = { do: nextDo, prevDo: curr.do, temp: nextTemp };
-        nextPoint[pond.code] = nextDo;
+    monitoredPonds.forEach((pond) => {
+      const curr = prevMap[pond.id] || {
+        do: pond.waterParams.dissolvedOxygen,
+        prevDo: pond.waterParams.dissolvedOxygen,
+        temp: pond.waterParams.temperature,
+      };
+      const boosted = Boolean(aeratorsRef.current[pond.id]);
+      const drift = boosted
+        ? 0.08 + Math.random() * 0.12
+        : (Math.random() - 0.5) * 0.24;
+      const pull = boosted ? 0 : (pond.waterParams.dissolvedOxygen - curr.do) * 0.06;
+      const nextDo = Number(
+        Math.max(2.4, Math.min(9.6, curr.do + drift + pull)).toFixed(2)
+      );
+      const nextTemp = Number(
+        Math.max(18, Math.min(35, curr.temp + (Math.random() - 0.5) * 0.08)).toFixed(1)
+      );
 
-        // Log threshold crossings using Normal / Low / Critical
-        const prevCond = getOxygenCondition(curr.do, thresholds);
-        const nextCond = getOxygenCondition(nextDo, thresholds);
-        if (prevCond !== nextCond) {
-          if (nextCond === 'critical') {
-            pushEvent('critical', `${pond.code} entered CRITICAL oxygen (${nextDo} mg/L)!`);
-          } else if (nextCond === 'low') {
-            pushEvent('warning', `${pond.code} entered LOW oxygen condition (${nextDo} mg/L)`);
-          } else {
-            pushEvent('optimal', `${pond.code} returned to NORMAL oxygen (${nextDo} mg/L)`);
-          }
+      nextReadings[pond.id] = { do: nextDo, prevDo: curr.do, temp: nextTemp };
+      nextPoint[pond.code] = nextDo;
+
+      const prevCond = getOxygenCondition(curr.do, thresholds);
+      const nextCond = getOxygenCondition(nextDo, thresholds);
+      if (prevCond !== nextCond) {
+        if (nextCond === 'critical') {
+          pushEvent('critical', `${pond.code} entered CRITICAL oxygen (${nextDo} mg/L)!`);
+          alertsToFire.push({ pond, doValue: nextDo, condition: 'critical' });
+        } else if (nextCond === 'low') {
+          pushEvent('warning', `${pond.code} entered LOW oxygen condition (${nextDo} mg/L)`);
+          alertsToFire.push({ pond, doValue: nextDo, condition: 'low' });
+        } else {
+          pushEvent('optimal', `${pond.code} returned to NORMAL oxygen (${nextDo} mg/L)`);
+          recoveries.push({ pond, doValue: nextDo });
         }
-      });
-      return next;
+      }
     });
 
+    setReadings(nextReadings);
     setHistory((prev) => [...prev.slice(-(MAX_HISTORY_POINTS - 1)), nextPoint]);
     setLastTick(nextPoint.time);
+
+    // Emit global automatic alerts & recoveries outside state updater
+    alertsToFire.forEach((a) =>
+      triggerOxygenAlert({ pond: a.pond, doValue: a.doValue, condition: a.condition, source: 'Live Stream' })
+    );
+    recoveries.forEach((r) => resolveOxygenAlertByPond(r.pond, r.doValue));
   };
 
   useEffect(() => {

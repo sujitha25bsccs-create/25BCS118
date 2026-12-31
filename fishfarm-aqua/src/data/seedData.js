@@ -25,6 +25,7 @@ export const INITIAL_STATE = {
     manager: 'Maya Lin',
     currency: 'USD',
     theme: 'light',
+    alertSound: true,
     thresholds: DEFAULT_THRESHOLDS,
   },
   ponds: [
@@ -246,6 +247,7 @@ export const INITIAL_STATE = {
     { id: 'tsk-5', title: 'Apply lime treatment to Quarantine D1', pondId: 'pond-6', assignee: 'Elena Gomez', priority: 'low', dueDate: '2027-01-03', completed: false },
   ],
   resolvedAlerts: [],
+  oxygenAlerts: [],
   monthlyTrend: [
     { month: 'Jul', biomass: 9.8, revenue: 6200, cost: 3900 },
     { month: 'Aug', biomass: 10.6, revenue: 6486, cost: 4120 },

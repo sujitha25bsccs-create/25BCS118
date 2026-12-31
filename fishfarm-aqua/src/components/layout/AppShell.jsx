@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { OxygenAlertBanner } from './OxygenAlertBanner';
 import { ToastContainer } from '../ui/ToastContainer';
 
 export function AppShell({ activePage, onNavigate, children }) {
@@ -20,6 +21,7 @@ export function AppShell({ activePage, onNavigate, children }) {
           onOpenMobile={() => setMobileOpen(true)}
           onNavigate={onNavigate}
         />
+        <OxygenAlertBanner activePage={activePage} onNavigate={onNavigate} />
         <main className="flex-1 p-4 sm:p-7 max-w-[1440px] w-full mx-auto">{children}</main>
       </div>
       <ToastContainer />

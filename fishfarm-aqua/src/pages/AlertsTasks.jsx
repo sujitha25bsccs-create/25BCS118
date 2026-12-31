@@ -13,7 +13,8 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { FormField, inputClass, selectClass } from '../components/ui/FormField';
-import { formatDate, generateId } from '../utils/formatters';
+import { formatDate, formatTimeAgo, generateId } from '../utils/formatters';
+import { OxygenStatusIndicator } from '../components/ui/OxygenStatusIndicator';
 
 export function AlertsTasks({ onNavigate }) {
   const { state, dispatch, alerts, notify } = useFarm();
@@ -43,7 +44,113 @@ export function AlertsTasks({ onNavigate }) {
   };
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+    <div className="space-y-6">
+      {/* Persistent Automatic Oxygen Alert Log */}
+      <Card>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-base font-extrabold text-ocean-950 dark:text-white flex items-center gap-2">
+              <Bell className="w-4 h-4 text-rose-500" /> Automatic Oxygen Alerts (
+              {(state.oxygenAlerts || []).length})
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Triggered automatically whenever any pond falls below your configured safe DO limit (
+              {state.settings.thresholds.doMin} mg/L)
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {(state.oxygenAlerts || []).some((a) => a.status === 'active' && !a.acknowledged) && (
+              <Button
+                variant="soft"
+                size="sm"
+                onClick={() => {
+                  dispatch({ type: 'ACK_ALL_OXYGEN_ALERTS' });
+                  notify('All oxygen alerts acknowledged', 'info');
+                }}
+              >
+                <Check className="w-3.5 h-3.5" /> Ack All
+              </Button>
+            )}
+            {(state.oxygenAlerts || []).some((a) => a.status === 'recovered') && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  dispatch({ type: 'CLEAR_RECOVERED_OXYGEN_ALERTS' });
+                  notify('Cleared recovered oxygen alerts', 'info');
+                }}
+              >
+                Clear Recovered
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {(state.oxygenAlerts || []).length === 0 ? (
+          <p className="text-xs text-slate-400 py-4 text-center">
+            No automatic oxygen alerts triggered yet. You'll be alerted immediately if DO drops
+            below {state.settings.thresholds.doMin} mg/L.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {(state.oxygenAlerts || []).slice(0, 8).map((oa) => (
+              <div
+                key={oa.id}
+                className={`p-3.5 rounded-2xl border text-xs ${
+                  oa.status === 'recovered'
+                    ? 'bg-mint-50/50 dark:bg-mint-900/15 border-mint-200/70 dark:border-mint-800/50'
+                    : oa.condition === 'critical'
+                      ? 'bg-rose-50/70 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800'
+                      : 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <OxygenStatusIndicator
+                    condition={oa.status === 'recovered' ? 'normal' : oa.condition}
+                  />
+                  <span className="text-[11px] font-semibold text-slate-400">
+                    {formatTimeAgo(oa.updatedAt || oa.triggeredAt)} · {oa.source}
+                  </span>
+                </div>
+                <p className="font-bold text-ocean-950 dark:text-white">
+                  {oa.pondName}:{' '}
+                  <span className="tabular-nums">
+                    {Number(oa.status === 'recovered' ? oa.recoveredDo : oa.doValue).toFixed(1)} mg/L
+                  </span>{' '}
+                  <span className="font-normal text-slate-500">
+                    (limit: {oa.safeLimit} mg/L)
+                  </span>
+                </p>
+                <div className="flex items-center justify-between mt-2">
+                  <span className="text-[11px] text-slate-500">
+                    {oa.status === 'recovered'
+                      ? 'Recovered to Normal'
+                      : oa.acknowledged
+                        ? 'Acknowledged'
+                        : 'Active alert'}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => onNavigate('oxygen')}>
+                      Monitor
+                    </Button>
+                    {oa.status === 'active' && !oa.acknowledged && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => dispatch({ type: 'ACK_OXYGEN_ALERT', payload: oa.id })}
+                      >
+                        Ack
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
       {/* Alerts column */}
       <Card className="flex flex-col">
         <div className="flex items-center justify-between mb-4">
@@ -237,6 +344,7 @@ export function AlertsTasks({ onNavigate }) {
           })}
         </div>
       </Card>
+    </div>
     </div>
   );
 }
