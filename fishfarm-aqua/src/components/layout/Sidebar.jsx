@@ -9,6 +9,7 @@ import {
   Settings,
   UtensilsCrossed,
   Waves,
+  Wind,
   X,
 } from 'lucide-react';
 import { useFarm } from '../../context/FarmContext';
@@ -16,6 +17,7 @@ import { useFarm } from '../../context/FarmContext';
 export const NAV_ITEMS = [
   { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
   { id: 'ponds', label: 'Ponds & Tanks', icon: Fish },
+  { id: 'oxygen', label: 'Oxygen Monitor', icon: Wind },
   { id: 'water-quality', label: 'Water Quality', icon: Droplets },
   { id: 'feeding', label: 'Feeding', icon: UtensilsCrossed },
   { id: 'harvests', label: 'Harvests', icon: Scale },

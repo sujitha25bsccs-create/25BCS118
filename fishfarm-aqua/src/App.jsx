@@ -8,6 +8,7 @@ import { AuthPage } from './pages/AuthPage';
 import { Dashboard } from './pages/Dashboard';
 import { Ponds } from './pages/Ponds';
 import { PondProfile } from './pages/PondProfile';
+import { OxygenMonitor } from './pages/OxygenMonitor';
 import { WaterQuality } from './pages/WaterQuality';
 import { Feeding } from './pages/Feeding';
 import { Harvests } from './pages/Harvests';
@@ -60,6 +61,8 @@ function AppContent() {
             onSelectPond={(id) => setProfilePondId(id)}
           />
         );
+      case 'oxygen':
+        return <OxygenMonitor />;
       case 'water-quality':
         return <WaterQuality />;
       case 'feeding':
