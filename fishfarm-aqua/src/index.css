@@ -3,10 +3,16 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif;
     background: linear-gradient(135deg, #f0f9ff 0%, #f7fcfa 52%, #eefbf3 100%);
     background-attachment: fixed;
+    overflow-x: clip;
   }
 
   .dark body {

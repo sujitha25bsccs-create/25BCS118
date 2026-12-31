@@ -25,18 +25,18 @@ export function Header({ activePage, onOpenMobile, onOpenNotifications }) {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-[72px] bg-white/85 dark:bg-navy-900/85 backdrop-blur-xl border-b border-sky-100/90 dark:border-slate-800 px-4 sm:px-7 flex items-center justify-between gap-4 shadow-[0_2px_12px_-4px_rgba(2,123,189,0.06)]">
-      <div className="flex items-center gap-3 min-w-0">
+    <header className="sticky top-0 z-30 h-16 sm:h-[72px] bg-white/85 dark:bg-navy-900/85 backdrop-blur-xl border-b border-sky-100/90 dark:border-slate-800 px-3.5 sm:px-6 lg:px-7 flex items-center justify-between gap-2.5 sm:gap-4 shadow-[0_2px_12px_-4px_rgba(2,123,189,0.06)]">
+      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <button
           onClick={onOpenMobile}
-          className="lg:hidden p-2 -ml-2 rounded-xl text-ocean-700 dark:text-sky-200 hover:bg-ocean-50 dark:hover:bg-navy-800"
+          className="lg:hidden p-2 -ml-1 rounded-xl text-ocean-700 dark:text-sky-200 hover:bg-ocean-50 dark:hover:bg-navy-800 shrink-0"
           aria-label="Open menu"
         >
           <Menu className="w-5 h-5" />
         </button>
         <div className="min-w-0">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-extrabold tracking-tight text-ocean-950 dark:text-white truncate">
+          <div className="flex items-center gap-2">
+            <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-ocean-950 dark:text-white truncate">
               {activePage === 'pond-profile' ? 'Pond Profile' : currentNav?.label || 'Overview'}
             </h1>
             <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-mint-100 text-mint-800 dark:bg-mint-900/40 dark:text-mint-300 border border-mint-200/80 dark:border-mint-800/60">
@@ -78,10 +78,10 @@ export function Header({ activePage, onOpenMobile, onOpenNotifications }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button
           onClick={onOpenNotifications}
-          className="relative p-2.5 rounded-xl bg-ocean-50/70 dark:bg-navy-800 text-ocean-700 dark:text-sky-200 hover:bg-ocean-100 dark:hover:bg-slate-800 transition-colors border border-sky-100 dark:border-slate-700"
+          className="relative p-2 sm:p-2.5 rounded-xl bg-ocean-50/70 dark:bg-navy-800 text-ocean-700 dark:text-sky-200 hover:bg-ocean-100 dark:hover:bg-slate-800 transition-colors border border-sky-100 dark:border-slate-700"
           aria-label="Open notifications"
           title="Notifications & Reminders"
         >
@@ -95,7 +95,7 @@ export function Header({ activePage, onOpenMobile, onOpenNotifications }) {
 
         <button
           onClick={toggleTheme}
-          className="p-2.5 rounded-xl bg-ocean-50/70 dark:bg-navy-800 text-ocean-700 dark:text-sky-200 hover:bg-ocean-100 dark:hover:bg-slate-800 transition-colors border border-sky-100 dark:border-slate-700"
+          className="p-2 sm:p-2.5 rounded-xl bg-ocean-50/70 dark:bg-navy-800 text-ocean-700 dark:text-sky-200 hover:bg-ocean-100 dark:hover:bg-slate-800 transition-colors border border-sky-100 dark:border-slate-700"
           aria-label="Toggle theme"
           title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
         >
@@ -121,7 +121,7 @@ export function Header({ activePage, onOpenMobile, onOpenNotifications }) {
 
         <button
           onClick={handleLogout}
-          className="p-2.5 rounded-xl bg-ocean-50/70 dark:bg-navy-800 text-ocean-700 dark:text-sky-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-950/50 dark:hover:text-rose-300 transition-colors border border-sky-100 dark:border-slate-700"
+          className="p-2 sm:p-2.5 rounded-xl bg-ocean-50/70 dark:bg-navy-800 text-ocean-700 dark:text-sky-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-950/50 dark:hover:text-rose-300 transition-colors border border-sky-100 dark:border-slate-700"
           aria-label="Sign out"
           title="Sign out"
         >

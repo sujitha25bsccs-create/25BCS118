@@ -26,13 +26,13 @@ export function Modal({ isOpen, onClose, title, subtitle, children, size = 'md' 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div
         className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
       <div
-        className={`relative w-full ${sizes[size]} bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[90vh] flex flex-col`}
+        className={`relative w-full ${sizes[size]} bg-white dark:bg-navy-900 rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] sm:max-h-[90vh] flex flex-col pb-[env(safe-area-inset-bottom)] sm:pb-0`}
       >
         <div className="flex items-start justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
           <div>
