@@ -1,10 +1,10 @@
-import { Bell, LogOut, Menu, Moon, Sparkles, Sun } from 'lucide-react';
+import { Bell, Cloud, CloudOff, LogOut, Menu, Moon, RefreshCw, Sparkles, Sun } from 'lucide-react';
 import { useFarm } from '../../context/FarmContext';
 import { useAuth } from '../../context/AuthContext';
 import { NAV_ITEMS } from './Sidebar';
 
 export function Header({ activePage, onOpenMobile, onOpenNotifications }) {
-  const { state, dispatch, unreadNotificationCount, notify } = useFarm();
+  const { state, dispatch, unreadNotificationCount, syncStatus, notify } = useFarm();
   const { user, logout } = useAuth();
   const currentNav = NAV_ITEMS.find((n) => n.id === activePage);
   const isDark = state.settings.theme === 'dark';
@@ -41,6 +41,30 @@ export function Header({ activePage, onOpenMobile, onOpenNotifications }) {
             </h1>
             <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-mint-100 text-mint-800 dark:bg-mint-900/40 dark:text-mint-300 border border-mint-200/80 dark:border-mint-800/60">
               <Sparkles className="w-3 h-3" /> Live
+            </span>
+            <span
+              className={`hidden xl:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                syncStatus === 'synced'
+                  ? 'bg-ocean-50 text-ocean-700 border-sky-200 dark:bg-ocean-950/60 dark:text-sky-300 dark:border-ocean-800'
+                  : syncStatus === 'syncing'
+                    ? 'bg-sky-50 text-ocean-700 border-sky-200 dark:bg-navy-800 dark:text-sky-200'
+                    : syncStatus === 'error'
+                      ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300'
+                      : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+              }`}
+              title="Database sync status"
+            >
+              {syncStatus === 'synced' && <Cloud className="w-3 h-3 text-mint-600" />}
+              {syncStatus === 'syncing' && <RefreshCw className="w-3 h-3 animate-spin" />}
+              {syncStatus === 'error' && <CloudOff className="w-3 h-3" />}
+              {syncStatus === 'local' && <CloudOff className="w-3 h-3" />}
+              {syncStatus === 'synced'
+                ? 'Firestore Synced'
+                : syncStatus === 'syncing'
+                  ? 'Syncing…'
+                  : syncStatus === 'error'
+                    ? 'Sync Error'
+                    : 'Local Mode'}
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block truncate">

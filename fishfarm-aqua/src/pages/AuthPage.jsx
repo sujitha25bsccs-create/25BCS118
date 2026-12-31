@@ -21,12 +21,13 @@ import { Button } from '../components/ui/Button';
 import { FormField, inputClass } from '../components/ui/FormField';
 
 export function AuthPage() {
-  const { login, register, lockoutSeconds } = useAuth();
+  const { login, register, resetPassword, isFirebaseConfigured, lockoutSeconds } = useAuth();
   const { notify } = useFarm();
 
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [resetMsg, setResetMsg] = useState('');
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -51,8 +52,20 @@ export function AuthPage() {
   const switchMode = (next) => {
     setMode(next);
     setError('');
+    setResetMsg('');
     setShowPassword(false);
     setShowConfirm(false);
+  };
+
+  const handleForgotPassword = async () => {
+    setError('');
+    setResetMsg('');
+    const res = await resetPassword(loginEmail);
+    if (!res.ok) {
+      setError(res.error);
+    } else {
+      setResetMsg('Password reset email sent! Check your inbox.');
+    }
   };
 
   const fillDemo = (account) => {
@@ -270,6 +283,13 @@ export function AuthPage() {
             </div>
           )}
 
+          {resetMsg && (
+            <div className="mb-4 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-mint-50 dark:bg-mint-900/30 border border-mint-200 dark:border-mint-800 text-mint-800 dark:text-mint-300 text-xs font-semibold">
+              <Check className="w-4 h-4 shrink-0" />
+              <span>{resetMsg}</span>
+            </div>
+          )}
+
           {mode === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-4">
               <FormField label="Work Email Address">
@@ -318,9 +338,15 @@ export function AuthPage() {
                     onChange={(e) => setRememberMe(e.target.checked)}
                     className="w-4 h-4 rounded border-sky-300 text-ocean-600 focus:ring-ocean-500"
                   />
-                  Keep me signed in (7 days)
+                  Keep me signed in
                 </label>
-                <span className="text-slate-400">Protected session</span>
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  className="font-semibold text-ocean-700 dark:text-mint-300 hover:underline"
+                >
+                  Forgot password?
+                </button>
               </div>
 
               <Button
@@ -555,8 +581,16 @@ export function AuthPage() {
           )}
 
           <p className="mt-6 text-[11px] text-center text-slate-400 leading-relaxed">
-            Client-side demo auth uses salted PBKDF2-SHA256 hashing in browser storage. Connect a
-            backend API with HTTPS &amp; HttpOnly cookies for production deployments.
+            {isFirebaseConfigured ? (
+              <span className="text-mint-700 dark:text-mint-400 font-semibold">
+                Firebase Authentication &amp; Cloud Firestore connected.
+              </span>
+            ) : (
+              <>
+                Running in local demo mode. Add your keys in <code>.env</code> (see{' '}
+                <code>FIREBASE_SETUP.md</code>) to enable live Firebase Auth &amp; Firestore sync.
+              </>
+            )}
           </p>
         </div>
       </div>

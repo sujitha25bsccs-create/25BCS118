@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userFarmId() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.farmId;
+    }
+
+    // Users can only read and update their own profile document.
+    match /users/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Farm members can read and update their assigned farm document.
+    match /farms/{farmId} {
+      allow read, write: if isSignedIn() && (
+        !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || userFarmId() == farmId
+      );
+    }
+  }
+}

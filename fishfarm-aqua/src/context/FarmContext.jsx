@@ -1,8 +1,10 @@
-import { createContext, useContext, useEffect, useMemo, useReducer, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { INITIAL_STATE } from '../data/seedData';
 import { evaluateWaterReading, generateId } from '../utils/formatters';
 import { getOxygenCondition } from '../components/ui/OxygenStatusIndicator';
 import { playOxygenAlertChime } from '../utils/alertSound';
+import { isFirebaseConfigured } from '../lib/firebase';
+import { saveFarmState, subscribeToFarmState } from '../services/firestoreService';
 
 const STORAGE_KEY = 'aquaflow_farm_state_v1';
 
@@ -674,6 +676,10 @@ const FarmContext = createContext(null);
 export function FarmProvider({ children }) {
   const [state, dispatch] = useReducer(farmReducer, undefined, loadInitialState);
   const [toasts, setToasts] = useState([]);
+  const [cloudSession, setCloudSession] = useState(null); // { uid, farmId, provider }
+  const [syncStatus, setSyncStatus] = useState(isFirebaseConfigured ? 'offline' : 'local');
+  const skipNextCloudWrite = useRef(false);
+  const hydratedFarmRef = useRef(null);
 
   useEffect(() => {
     try {
@@ -682,6 +688,80 @@ export function FarmProvider({ children }) {
       // Ignore storage quota issues
     }
   }, [state]);
+
+  // Real-time Firestore listener when Firebase is configured & user is signed in
+  useEffect(() => {
+    if (!isFirebaseConfigured || !cloudSession?.farmId || cloudSession.provider !== 'firebase') {
+      hydratedFarmRef.current = null;
+      setSyncStatus(isFirebaseConfigured ? 'offline' : 'local');
+      return;
+    }
+
+    const { farmId, uid } = cloudSession;
+    setSyncStatus('syncing');
+    hydratedFarmRef.current = null;
+
+    const unsubscribe = subscribeToFarmState(
+      farmId,
+      (remoteState) => {
+        if (remoteState) {
+          skipNextCloudWrite.current = true;
+          dispatch({
+            type: 'IMPORT_DATA',
+            payload: {
+              ...INITIAL_STATE,
+              ...remoteState,
+              settings: {
+                ...INITIAL_STATE.settings,
+                ...(remoteState.settings || {}),
+                thresholds: {
+                  ...INITIAL_STATE.settings.thresholds,
+                  ...(remoteState.settings?.thresholds || {}),
+                },
+              },
+            },
+          });
+          hydratedFarmRef.current = farmId;
+          setSyncStatus('synced');
+        } else if (hydratedFarmRef.current !== farmId) {
+          // Seed initial farm state into Firestore on first login for this farm
+          hydratedFarmRef.current = farmId;
+          saveFarmState(farmId, state, uid)
+            .then(() => setSyncStatus('synced'))
+            .catch(() => setSyncStatus('error'));
+        }
+      },
+      () => setSyncStatus('error')
+    );
+
+    return () => unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cloudSession?.farmId, cloudSession?.uid, cloudSession?.provider]);
+
+  // Debounced Firestore write when local state changes
+  useEffect(() => {
+    if (
+      !isFirebaseConfigured ||
+      !cloudSession?.farmId ||
+      cloudSession.provider !== 'firebase' ||
+      hydratedFarmRef.current !== cloudSession.farmId
+    ) {
+      return;
+    }
+    if (skipNextCloudWrite.current) {
+      skipNextCloudWrite.current = false;
+      return;
+    }
+
+    setSyncStatus('syncing');
+    const timer = setTimeout(() => {
+      saveFarmState(cloudSession.farmId, state, cloudSession.uid)
+        .then(() => setSyncStatus('synced'))
+        .catch(() => setSyncStatus('error'));
+    }, 650);
+
+    return () => clearTimeout(timer);
+  }, [state, cloudSession]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -1029,6 +1109,8 @@ export function FarmProvider({ children }) {
     triggerOxygenAlert: triggerOxygenAlertWithPush,
     resolveOxygenAlertByPond,
     sendDesktopNotification,
+    syncStatus,
+    setCloudSession,
     toasts,
     notify,
     dismissToast,

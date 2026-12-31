@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Waves } from 'lucide-react';
-import { FarmProvider } from './context/FarmContext';
+import { FarmProvider, useFarm } from './context/FarmContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppShell } from './components/layout/AppShell';
 import { ToastContainer } from './components/ui/ToastContainer';
@@ -26,9 +26,18 @@ import { Reports } from './pages/Reports';
 import { Settings } from './pages/Settings';
 
 function AppContent() {
-  const { isAuthenticated, initializing } = useAuth();
+  const { user, isAuthenticated, initializing } = useAuth();
+  const { setCloudSession } = useFarm();
   const [activePage, setActivePage] = useState('dashboard');
   const [profilePondId, setProfilePondId] = useState(null);
+
+  useEffect(() => {
+    if (user?.provider === 'firebase' && user?.farmId) {
+      setCloudSession({ uid: user.id, farmId: user.farmId, provider: 'firebase' });
+    } else {
+      setCloudSession(null);
+    }
+  }, [user, setCloudSession]);
 
   const openPondProfile = (id) => {
     setProfilePondId(id);
