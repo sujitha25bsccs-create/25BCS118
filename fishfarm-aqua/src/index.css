@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #f0f9ff 0%, #f7fcfa 52%, #eefbf3 100%);
+    background-attachment: fixed;
+  }
+
+  .dark body {
+    background: linear-gradient(135deg, #051523 0%, #061c2c 55%, #062126 100%);
+  }
+
+  * {
+    @apply border-sky-100 dark:border-slate-800;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bg-ocean-gradient {
+    background: linear-gradient(135deg, #027bbd 0%, #036299 55%, #0b4468 100%);
+  }
+
+  .bg-hero-gradient {
+    background: linear-gradient(120deg, #063858 0%, #027bbd 58%, #1f9e6d 100%);
+  }
+
+  .bg-sidebar-gradient {
+    background: linear-gradient(180deg, #063350 0%, #084266 55%, #073852 100%);
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-sky-200 dark:bg-sky-900 rounded-full;
+  }
+}

@@ -1,0 +1,98 @@
+import { useState } from 'react';
+import { Waves } from 'lucide-react';
+import { FarmProvider } from './context/FarmContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { AppShell } from './components/layout/AppShell';
+import { ToastContainer } from './components/ui/ToastContainer';
+import { AuthPage } from './pages/AuthPage';
+import { Dashboard } from './pages/Dashboard';
+import { Ponds } from './pages/Ponds';
+import { PondProfile } from './pages/PondProfile';
+import { WaterQuality } from './pages/WaterQuality';
+import { Feeding } from './pages/Feeding';
+import { Harvests } from './pages/Harvests';
+import { Inventory } from './pages/Inventory';
+import { AlertsTasks } from './pages/AlertsTasks';
+import { Analytics } from './pages/Analytics';
+import { Settings } from './pages/Settings';
+
+function AppContent() {
+  const { isAuthenticated, initializing } = useAuth();
+  const [activePage, setActivePage] = useState('dashboard');
+  const [profilePondId, setProfilePondId] = useState(null);
+
+  const openPondProfile = (id) => {
+    setProfilePondId(id);
+    setActivePage('pond-profile');
+  };
+
+  if (initializing) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3">
+        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-ocean-600 to-mint-400 text-white flex items-center justify-center shadow-glow animate-pulse">
+          <Waves className="w-7 h-7" />
+        </div>
+        <p className="text-sm font-semibold text-ocean-800 dark:text-sky-200">
+          Securing AquaFlow session…
+        </p>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <>
+        <AuthPage />
+        <ToastContainer />
+      </>
+    );
+  }
+
+  const renderPage = () => {
+    switch (activePage) {
+      case 'ponds':
+        return <Ponds onOpenProfile={openPondProfile} />;
+      case 'pond-profile':
+        return (
+          <PondProfile
+            pondId={profilePondId}
+            onBack={() => setActivePage('ponds')}
+            onSelectPond={(id) => setProfilePondId(id)}
+          />
+        );
+      case 'water-quality':
+        return <WaterQuality />;
+      case 'feeding':
+        return <Feeding />;
+      case 'harvests':
+        return <Harvests />;
+      case 'inventory':
+        return <Inventory />;
+      case 'alerts':
+        return <AlertsTasks onNavigate={setActivePage} />;
+      case 'analytics':
+        return <Analytics />;
+      case 'settings':
+        return <Settings />;
+      case 'dashboard':
+      default:
+        return <Dashboard onNavigate={setActivePage} />;
+    }
+  };
+
+  return (
+    <AppShell activePage={activePage} onNavigate={setActivePage}>
+      {renderPage()}
+    </AppShell>
+  );
+}
+
+export default function App() {
+  return (
+    <FarmProvider>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </FarmProvider>
+  );
+}
