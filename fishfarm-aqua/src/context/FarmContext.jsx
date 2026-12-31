@@ -22,6 +22,9 @@ function loadInitialState() {
       dismissedNotifications: Array.isArray(parsed.dismissedNotifications)
         ? parsed.dismissedNotifications
         : [],
+      fishStockLots: Array.isArray(parsed.fishStockLots)
+        ? parsed.fishStockLots
+        : INITIAL_STATE.fishStockLots,
       populationLogs: Array.isArray(parsed.populationLogs)
         ? parsed.populationLogs
         : INITIAL_STATE.populationLogs,
@@ -212,6 +215,40 @@ function farmReducer(state, action) {
       return {
         ...state,
         inventory: state.inventory.filter((item) => item.id !== action.payload),
+      };
+
+    case 'ADD_FISH_STOCK_LOT':
+      return {
+        ...state,
+        fishStockLots: [action.payload, ...(state.fishStockLots || [])],
+      };
+
+    case 'UPDATE_FISH_STOCK_LOT':
+      return {
+        ...state,
+        fishStockLots: (state.fishStockLots || []).map((l) =>
+          l.id === action.payload.id ? { ...l, ...action.payload } : l
+        ),
+      };
+
+    case 'ADJUST_FISH_STOCK_LOT':
+      return {
+        ...state,
+        fishStockLots: (state.fishStockLots || []).map((l) => {
+          if (l.id !== action.payload.id) return l;
+          const nextQty = Math.max(0, l.availableQty + action.payload.delta);
+          return {
+            ...l,
+            availableQty: nextQty,
+            status: nextQty === 0 ? 'out_of_stock' : nextQty <= l.reorderLevel ? 'low_stock' : 'available',
+          };
+        }),
+      };
+
+    case 'DELETE_FISH_STOCK_LOT':
+      return {
+        ...state,
+        fishStockLots: (state.fishStockLots || []).filter((l) => l.id !== action.payload),
       };
 
     case 'ADD_HARVEST':

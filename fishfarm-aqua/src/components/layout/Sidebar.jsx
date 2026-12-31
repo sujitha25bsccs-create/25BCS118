@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Bell,
+  Boxes,
   Droplets,
   Fish,
   HeartPulse,
@@ -25,7 +26,8 @@ export const NAV_ITEMS = [
   { id: 'feeding', label: 'Feeding', icon: UtensilsCrossed },
   { id: 'health', label: 'Fish Health', icon: HeartPulse },
   { id: 'harvests', label: 'Harvests', icon: Scale },
-  { id: 'inventory', label: 'Inventory', icon: Package },
+  { id: 'fish-stock', label: 'Fish Stock', icon: Boxes },
+  { id: 'inventory', label: 'Supplies & Feed', icon: Package },
   { id: 'alerts', label: 'Alerts & Tasks', icon: Bell, showBadge: true },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
