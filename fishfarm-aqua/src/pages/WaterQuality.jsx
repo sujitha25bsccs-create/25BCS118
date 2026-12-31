@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  BarChart3,
   Download,
   Droplets,
   FlaskConical,
@@ -32,6 +33,7 @@ import {
   OxygenStatusIndicator,
   getOxygenCondition,
 } from '../components/ui/OxygenStatusIndicator';
+import { WaterHistoryReports } from '../components/water/WaterHistoryReports';
 import {
   evaluateWaterReading,
   exportToCSV,
@@ -107,6 +109,7 @@ export function WaterQuality() {
   const isDark = state.settings.theme === 'dark';
   const th = state.settings.thresholds;
 
+  const [viewTab, setViewTab] = useState('monitor'); // 'monitor' | 'history'
   const [selectedPondId, setSelectedPondId] = useState('all');
   const [activeMetric, setActiveMetric] = useState('temperature'); // 'all' | 'temperature' | 'ph' | 'ammonia' | 'dissolvedOxygen'
   const [statusFilter, setStatusFilter] = useState('all');
@@ -333,23 +336,33 @@ export function WaterQuality() {
             </h2>
             <p className="text-sm text-sky-100/90">
               Monitor <strong>Temperature</strong>, <strong>pH</strong>,{' '}
-              <strong>Ammonia (NH₃)</strong>, and <strong>Dissolved Oxygen</strong> with automated
-              threshold evaluation and historical trends.
+              <strong>Ammonia (NH₃)</strong>, and <strong>Dissolved Oxygen</strong> with daily
+              history logs and graphical reports.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <select
-              className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white/15 text-white border border-white/25 backdrop-blur-sm focus:outline-none"
-              value={selectedPondId}
-              onChange={(e) => setSelectedPondId(e.target.value)}
-            >
-              <option value="all" className="text-ocean-950">All Active Ponds</option>
-              {state.ponds.map((p) => (
-                <option key={p.id} value={p.id} className="text-ocean-950">
-                  {p.code} — {p.name}
-                </option>
-              ))}
-            </select>
+            <div className="inline-flex rounded-xl bg-white/15 border border-white/25 p-1 backdrop-blur-sm">
+              <button
+                onClick={() => setViewTab('monitor')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  viewTab === 'monitor'
+                    ? 'bg-white text-ocean-900 shadow-sm'
+                    : 'text-white/85 hover:text-white'
+                }`}
+              >
+                <Droplets className="w-3.5 h-3.5" /> Live Monitor
+              </button>
+              <button
+                onClick={() => setViewTab('history')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  viewTab === 'history'
+                    ? 'bg-white text-ocean-900 shadow-sm'
+                    : 'text-white/85 hover:text-white'
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5" /> History &amp; Reports
+              </button>
+            </div>
             <button
               onClick={handleExport}
               className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs border border-white/25 transition-all"
@@ -366,6 +379,10 @@ export function WaterQuality() {
         </div>
       </div>
 
+      {viewTab === 'history' ? (
+        <WaterHistoryReports state={state} notify={notify} />
+      ) : (
+        <>
       {/* 4 Core Parameter Spotlight Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {spotlightCards.map((c) => {
@@ -669,6 +686,8 @@ export function WaterQuality() {
           </table>
         </div>
       </Card>
+        </>
+      )}
 
       {/* Log Reading Modal with Live Threshold Preview */}
       <Modal

@@ -187,21 +187,43 @@ export const INITIAL_STATE = {
     },
   ],
   waterLogs: [
+    // Pond A1 — Nile Tilapia (daily records Dec 22–31)
+    { id: 'wl-101', pondId: 'pond-1', date: '2026-12-22', ph: 7.2, dissolvedOxygen: 7.3, temperature: 26.9, ammonia: 0.02, salinity: 0.8, nitrite: 0.01, recordedBy: 'Arjun Patel', note: 'Baseline morning reading' },
+    { id: 'wl-102', pondId: 'pond-1', date: '2026-12-23', ph: 7.3, dissolvedOxygen: 7.2, temperature: 27.0, ammonia: 0.02, salinity: 0.8, nitrite: 0.01, recordedBy: 'Arjun Patel', note: 'Steady oxygen levels' },
+    { id: 'wl-103', pondId: 'pond-1', date: '2026-12-24', ph: 7.3, dissolvedOxygen: 7.0, temperature: 27.1, ammonia: 0.02, salinity: 0.8, nitrite: 0.01, recordedBy: 'Arjun Patel', note: 'Light breeze, clear water' },
     { id: 'wl-1', pondId: 'pond-1', date: '2026-12-25', ph: 7.3, dissolvedOxygen: 7.1, temperature: 27.2, ammonia: 0.02, salinity: 0.8, nitrite: 0.01, recordedBy: 'Arjun Patel', note: 'Morning aerator cycle normal' },
+    { id: 'wl-104', pondId: 'pond-1', date: '2026-12-26', ph: 7.4, dissolvedOxygen: 7.0, temperature: 27.4, ammonia: 0.02, salinity: 0.8, nitrite: 0.01, recordedBy: 'Arjun Patel', note: 'Strong feeding activity' },
     { id: 'wl-2', pondId: 'pond-1', date: '2026-12-27', ph: 7.5, dissolvedOxygen: 6.9, temperature: 27.5, ammonia: 0.02, salinity: 0.8, nitrite: 0.01, recordedBy: 'Arjun Patel', note: 'Clear water visibility 38cm' },
+    { id: 'wl-105', pondId: 'pond-1', date: '2026-12-28', ph: 7.4, dissolvedOxygen: 6.7, temperature: 27.7, ammonia: 0.03, salinity: 0.8, nitrite: 0.01, recordedBy: 'Maya Lin', note: 'Warm afternoon peak' },
     { id: 'wl-3', pondId: 'pond-1', date: '2026-12-29', ph: 7.4, dissolvedOxygen: 6.6, temperature: 27.8, ammonia: 0.03, salinity: 0.9, nitrite: 0.01, recordedBy: 'Maya Lin', note: 'Minor turbidity increase after rain' },
+    { id: 'wl-106', pondId: 'pond-1', date: '2026-12-30', ph: 7.4, dissolvedOxygen: 6.7, temperature: 27.6, ammonia: 0.02, salinity: 0.8, nitrite: 0.01, recordedBy: 'Arjun Patel', note: 'Clarified post-rain' },
     { id: 'wl-4', pondId: 'pond-1', date: '2026-12-31', ph: 7.4, dissolvedOxygen: 6.8, temperature: 27.6, ammonia: 0.02, salinity: 0.8, nitrite: 0.01, recordedBy: 'Arjun Patel', note: 'Parameters within target range' },
 
+    // Pond A2 — Vannamei Shrimp (showing gradual stress Dec 22–31)
+    { id: 'wl-201', pondId: 'pond-2', date: '2026-12-22', ph: 7.7, dissolvedOxygen: 6.5, temperature: 28.0, ammonia: 0.02, salinity: 18.0, nitrite: 0.01, recordedBy: 'Elena Gomez', note: 'Healthy shrimp activity' },
+    { id: 'wl-202', pondId: 'pond-2', date: '2026-12-23', ph: 7.8, dissolvedOxygen: 6.3, temperature: 28.2, ammonia: 0.03, salinity: 18.1, nitrite: 0.02, recordedBy: 'Elena Gomez', note: 'Routine daily check' },
+    { id: 'wl-203', pondId: 'pond-2', date: '2026-12-24', ph: 7.8, dissolvedOxygen: 6.2, temperature: 28.3, ammonia: 0.03, salinity: 18.1, nitrite: 0.02, recordedBy: 'Elena Gomez', note: 'Normal aeration' },
     { id: 'wl-5', pondId: 'pond-2', date: '2026-12-25', ph: 7.9, dissolvedOxygen: 6.1, temperature: 28.4, ammonia: 0.03, salinity: 18.2, nitrite: 0.02, recordedBy: 'Elena Gomez', note: 'Stable shrimp molting activity' },
+    { id: 'wl-204', pondId: 'pond-2', date: '2026-12-26', ph: 8.0, dissolvedOxygen: 5.8, temperature: 28.6, ammonia: 0.04, salinity: 18.3, nitrite: 0.02, recordedBy: 'Elena Gomez', note: 'Watching pH rise' },
     { id: 'wl-6', pondId: 'pond-2', date: '2026-12-27', ph: 8.1, dissolvedOxygen: 5.6, temperature: 28.9, ammonia: 0.05, salinity: 18.4, nitrite: 0.03, recordedBy: 'Elena Gomez', note: 'Slightly elevated midday pH' },
+    { id: 'wl-205', pondId: 'pond-2', date: '2026-12-28', ph: 8.2, dissolvedOxygen: 5.3, temperature: 29.1, ammonia: 0.06, salinity: 18.4, nitrite: 0.03, recordedBy: 'Elena Gomez', note: 'Probiotic dose applied' },
     { id: 'wl-7', pondId: 'pond-2', date: '2026-12-29', ph: 8.3, dissolvedOxygen: 5.1, temperature: 29.2, ammonia: 0.07, salinity: 18.5, nitrite: 0.04, recordedBy: 'Elena Gomez', note: 'Scheduled 15% water exchange' },
+    { id: 'wl-206', pondId: 'pond-2', date: '2026-12-30', ph: 8.3, dissolvedOxygen: 5.0, temperature: 29.3, ammonia: 0.08, salinity: 18.5, nitrite: 0.04, recordedBy: 'Elena Gomez', note: 'Additional aeration active' },
     { id: 'wl-8', pondId: 'pond-2', date: '2026-12-31', ph: 8.4, dissolvedOxygen: 4.9, temperature: 29.4, ammonia: 0.08, salinity: 18.5, nitrite: 0.04, recordedBy: 'Elena Gomez', note: 'Backup paddlewheel engaged' },
 
+    // Tank B1 — Asian Sea Bass
+    { id: 'wl-301', pondId: 'pond-3', date: '2026-12-23', ph: 7.2, dissolvedOxygen: 7.6, temperature: 26.5, ammonia: 0.01, salinity: 14.0, nitrite: 0.01, recordedBy: 'Samir Rao', note: 'RAS loop balanced' },
+    { id: 'wl-302', pondId: 'pond-3', date: '2026-12-24', ph: 7.2, dissolvedOxygen: 7.7, temperature: 26.6, ammonia: 0.01, salinity: 14.0, nitrite: 0.01, recordedBy: 'Samir Rao', note: 'Optimal clarity' },
     { id: 'wl-9', pondId: 'pond-3', date: '2026-12-26', ph: 7.2, dissolvedOxygen: 7.5, temperature: 26.6, ammonia: 0.01, salinity: 14.0, nitrite: 0.01, recordedBy: 'Samir Rao', note: 'Biofilter backwash completed' },
+    { id: 'wl-303', pondId: 'pond-3', date: '2026-12-28', ph: 7.3, dissolvedOxygen: 7.7, temperature: 26.7, ammonia: 0.01, salinity: 14.1, nitrite: 0.01, recordedBy: 'Samir Rao', note: 'Steady biofilter conversion' },
     { id: 'wl-10', pondId: 'pond-3', date: '2026-12-29', ph: 7.3, dissolvedOxygen: 7.8, temperature: 26.7, ammonia: 0.01, salinity: 14.2, nitrite: 0.01, recordedBy: 'Samir Rao', note: 'Optimal oxygen saturation' },
+    { id: 'wl-304', pondId: 'pond-3', date: '2026-12-30', ph: 7.2, dissolvedOxygen: 7.7, temperature: 26.7, ammonia: 0.01, salinity: 14.2, nitrite: 0.01, recordedBy: 'Samir Rao', note: 'Normal evening check' },
     { id: 'wl-11', pondId: 'pond-3', date: '2026-12-31', ph: 7.2, dissolvedOxygen: 7.6, temperature: 26.8, ammonia: 0.01, salinity: 14.2, nitrite: 0.01, recordedBy: 'Samir Rao', note: 'Strong feeding response' },
 
+    // Pond C1 — Channel Catfish
+    { id: 'wl-401', pondId: 'pond-4', date: '2026-12-24', ph: 7.1, dissolvedOxygen: 6.5, temperature: 25.6, ammonia: 0.02, salinity: 0.5, nitrite: 0.01, recordedBy: 'David Kim', note: 'Stable pre-harvest reading' },
     { id: 'wl-12', pondId: 'pond-4', date: '2026-12-27', ph: 7.1, dissolvedOxygen: 6.4, temperature: 25.8, ammonia: 0.03, salinity: 0.5, nitrite: 0.02, recordedBy: 'David Kim', note: 'Pre-harvest purging prep' },
+    { id: 'wl-402', pondId: 'pond-4', date: '2026-12-29', ph: 7.1, dissolvedOxygen: 6.3, temperature: 25.8, ammonia: 0.03, salinity: 0.5, nitrite: 0.02, recordedBy: 'David Kim', note: 'Good water stability' },
     { id: 'wl-13', pondId: 'pond-4', date: '2026-12-31', ph: 7.1, dissolvedOxygen: 6.2, temperature: 25.9, ammonia: 0.03, salinity: 0.5, nitrite: 0.02, recordedBy: 'David Kim', note: 'Ready for partial harvest' },
   ],
   feedingSchedule: [
