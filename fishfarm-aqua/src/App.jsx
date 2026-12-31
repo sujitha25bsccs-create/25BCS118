@@ -16,6 +16,7 @@ import { Feeding } from './pages/Feeding';
 import { FishHealth } from './pages/FishHealth';
 import { Harvests } from './pages/Harvests';
 import { Expenses } from './pages/Expenses';
+import { ProfitLoss } from './pages/ProfitLoss';
 import { FishInventory } from './pages/FishInventory';
 import { Inventory } from './pages/Inventory';
 import { AlertsTasks } from './pages/AlertsTasks';
@@ -82,6 +83,8 @@ function AppContent() {
         return <Harvests />;
       case 'expenses':
         return <Expenses />;
+      case 'profit-loss':
+        return <ProfitLoss />;
       case 'fish-stock':
         return <FishInventory onOpenProfile={openPondProfile} />;
       case 'inventory':
