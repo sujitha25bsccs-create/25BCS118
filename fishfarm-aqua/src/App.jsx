@@ -9,6 +9,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Ponds } from './pages/Ponds';
 import { PondProfile } from './pages/PondProfile';
 import { PopulationTracking } from './pages/PopulationTracking';
+import { GrowthTracking } from './pages/GrowthTracking';
 import { OxygenMonitor } from './pages/OxygenMonitor';
 import { WaterQuality } from './pages/WaterQuality';
 import { Feeding } from './pages/Feeding';
@@ -66,6 +67,8 @@ function AppContent() {
         );
       case 'population':
         return <PopulationTracking />;
+      case 'growth':
+        return <GrowthTracking />;
       case 'oxygen':
         return <OxygenMonitor />;
       case 'water-quality':

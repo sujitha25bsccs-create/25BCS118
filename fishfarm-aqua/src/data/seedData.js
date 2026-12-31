@@ -273,6 +273,31 @@ export const INITIAL_STATE = {
   oxygenAlerts: [],
   readNotifications: [],
   dismissedNotifications: [],
+  growthSamples: [
+    // Pond A1 — Nile Tilapia (regular bi-weekly weight & size samples)
+    { id: 'gs-1', pondId: 'pond-1', date: '2026-09-15', sampleSize: 50, avgWeightG: 85, avgLengthCm: 14.2, minLengthCm: 12.8, maxLengthCm: 15.6, recordedBy: 'Arjun Patel', note: 'Uniform early grow-out' },
+    { id: 'gs-2', pondId: 'pond-1', date: '2026-10-05', sampleSize: 50, avgWeightG: 162, avgLengthCm: 17.8, minLengthCm: 16.1, maxLengthCm: 19.4, recordedBy: 'Arjun Patel', note: 'Strong appetite after ration boost' },
+    { id: 'gs-3', pondId: 'pond-1', date: '2026-10-25', sampleSize: 60, avgWeightG: 248, avgLengthCm: 20.6, minLengthCm: 18.9, maxLengthCm: 22.3, recordedBy: 'Arjun Patel', note: 'Healthy body depth and sheen' },
+    { id: 'gs-4', pondId: 'pond-1', date: '2026-11-15', sampleSize: 100, avgWeightG: 340, avgLengthCm: 23.1, minLengthCm: 21.0, maxLengthCm: 25.0, recordedBy: 'Arjun Patel', note: 'Mid-cycle cast net sampling' },
+    { id: 'gs-5', pondId: 'pond-1', date: '2026-12-05', sampleSize: 80, avgWeightG: 418, avgLengthCm: 25.2, minLengthCm: 23.4, maxLengthCm: 27.1, recordedBy: 'Maya Lin', note: 'Approaching target market weight' },
+    { id: 'gs-6', pondId: 'pond-1', date: '2026-12-22', sampleSize: 80, avgWeightG: 480, avgLengthCm: 26.8, minLengthCm: 24.9, maxLengthCm: 28.5, recordedBy: 'Arjun Patel', note: 'Ready for January harvest window' },
+
+    // Pond B2 — Nursery Nile Tilapia
+    { id: 'gs-7', pondId: 'pond-5', date: '2026-11-05', sampleSize: 100, avgWeightG: 12, avgLengthCm: 7.4, minLengthCm: 6.5, maxLengthCm: 8.2, recordedBy: 'Arjun Patel', note: 'Stocking baseline sample' },
+    { id: 'gs-8', pondId: 'pond-5', date: '2026-11-28', sampleSize: 80, avgWeightG: 48, avgLengthCm: 11.6, minLengthCm: 10.2, maxLengthCm: 13.0, recordedBy: 'Arjun Patel', note: 'Rapid nursery growth' },
+    { id: 'gs-9', pondId: 'pond-5', date: '2026-12-18', sampleSize: 80, avgWeightG: 95, avgLengthCm: 14.9, minLengthCm: 13.5, maxLengthCm: 16.4, recordedBy: 'Arjun Patel', note: 'Ready to grade subset for grow-out' },
+
+    // Pond A2 — Vannamei Shrimp
+    { id: 'gs-10', pondId: 'pond-2', date: '2026-10-18', sampleSize: 100, avgWeightG: 6.5, avgLengthCm: 8.4, minLengthCm: 7.4, maxLengthCm: 9.2, recordedBy: 'Elena Gomez', note: 'Clean shell condition' },
+    { id: 'gs-11', pondId: 'pond-2', date: '2026-11-12', sampleSize: 100, avgWeightG: 13.8, avgLengthCm: 11.2, minLengthCm: 10.1, maxLengthCm: 12.4, recordedBy: 'Elena Gomez', note: 'Steady weekly molt' },
+    { id: 'gs-12', pondId: 'pond-2', date: '2026-12-02', sampleSize: 100, avgWeightG: 19.6, avgLengthCm: 12.9, minLengthCm: 11.6, maxLengthCm: 14.1, recordedBy: 'Elena Gomez', note: 'Good size uniformity' },
+    { id: 'gs-13', pondId: 'pond-2', date: '2026-12-14', sampleSize: 100, avgWeightG: 24.0, avgLengthCm: 14.1, minLengthCm: 12.8, maxLengthCm: 15.2, recordedBy: 'Elena Gomez', note: 'Target harvest size nearing' },
+
+    // Tank B1 — Asian Sea Bass
+    { id: 'gs-14', pondId: 'pond-3', date: '2026-09-20', sampleSize: 40, avgWeightG: 280, avgLengthCm: 25.0, minLengthCm: 22.8, maxLengthCm: 27.1, recordedBy: 'Samir Rao', note: 'Active RAS feeding response' },
+    { id: 'gs-15', pondId: 'pond-3', date: '2026-11-01', sampleSize: 40, avgWeightG: 465, avgLengthCm: 30.2, minLengthCm: 27.9, maxLengthCm: 32.4, recordedBy: 'Samir Rao', note: 'Optimal condition factor' },
+    { id: 'gs-16', pondId: 'pond-3', date: '2026-12-20', sampleSize: 40, avgWeightG: 620, avgLengthCm: 34.0, minLengthCm: 31.8, maxLengthCm: 36.1, recordedBy: 'Samir Rao', note: 'Grade A market readiness' },
+  ],
   fishStockLots: [
     {
       id: 'fsl-1',

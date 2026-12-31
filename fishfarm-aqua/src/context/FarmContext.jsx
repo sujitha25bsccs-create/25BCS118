@@ -25,6 +25,9 @@ function loadInitialState() {
       fishStockLots: Array.isArray(parsed.fishStockLots)
         ? parsed.fishStockLots
         : INITIAL_STATE.fishStockLots,
+      growthSamples: Array.isArray(parsed.growthSamples)
+        ? parsed.growthSamples
+        : INITIAL_STATE.growthSamples,
       populationLogs: Array.isArray(parsed.populationLogs)
         ? parsed.populationLogs
         : INITIAL_STATE.populationLogs,
@@ -249,6 +252,32 @@ function farmReducer(state, action) {
       return {
         ...state,
         fishStockLots: (state.fishStockLots || []).filter((l) => l.id !== action.payload),
+      };
+
+    case 'ADD_GROWTH_SAMPLE': {
+      const sample = action.payload;
+      const updatedPonds = state.ponds.map((p) => {
+        if (p.id !== sample.pondId) return p;
+        const nextAvgG = Number(sample.avgWeightG) || p.avgWeightG;
+        const nextBiomass = Math.round(((p.fishCount || 0) * nextAvgG) / 1000);
+        return {
+          ...p,
+          avgWeightG: nextAvgG,
+          biomassKg: nextBiomass,
+          lastUpdated: new Date().toISOString(),
+        };
+      });
+      return {
+        ...state,
+        ponds: updatedPonds,
+        growthSamples: [sample, ...(state.growthSamples || [])],
+      };
+    }
+
+    case 'DELETE_GROWTH_SAMPLE':
+      return {
+        ...state,
+        growthSamples: (state.growthSamples || []).filter((s) => s.id !== action.payload),
       };
 
     case 'ADD_HARVEST':
