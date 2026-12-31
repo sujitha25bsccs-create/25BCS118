@@ -7,6 +7,7 @@ import {
   Package,
   Scale,
   Settings,
+  TrendingUp,
   UtensilsCrossed,
   Waves,
   Wind,
@@ -17,6 +18,7 @@ import { useFarm } from '../../context/FarmContext';
 export const NAV_ITEMS = [
   { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
   { id: 'ponds', label: 'Ponds & Tanks', icon: Fish },
+  { id: 'population', label: 'Population', icon: TrendingUp },
   { id: 'oxygen', label: 'Oxygen Monitor', icon: Wind },
   { id: 'water-quality', label: 'Water Quality', icon: Droplets },
   { id: 'feeding', label: 'Feeding', icon: UtensilsCrossed },

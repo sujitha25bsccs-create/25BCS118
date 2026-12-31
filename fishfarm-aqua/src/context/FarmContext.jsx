@@ -15,6 +15,9 @@ function loadInitialState() {
       ...INITIAL_STATE,
       ...parsed,
       oxygenAlerts: Array.isArray(parsed.oxygenAlerts) ? parsed.oxygenAlerts : [],
+      populationLogs: Array.isArray(parsed.populationLogs)
+        ? parsed.populationLogs
+        : INITIAL_STATE.populationLogs,
       settings: {
         ...INITIAL_STATE.settings,
         ...(parsed.settings || {}),
@@ -219,6 +222,137 @@ function farmReducer(state, action) {
       return {
         ...state,
         harvests: state.harvests.filter((h) => h.id !== action.payload),
+      };
+
+    case 'RECORD_POPULATION_EVENT': {
+      const ev = action.payload;
+      const nowIso = new Date().toISOString();
+      let updatedPonds = [...state.ponds];
+      let updatedHarvests = state.harvests;
+
+      if (ev.type === 'stocking') {
+        updatedPonds = updatedPonds.map((p) => {
+          if (p.id !== ev.pondId) return p;
+          const prevCount = p.fishCount || 0;
+          const prevBiomass = p.biomassKg || 0;
+          const addedCount = Number(ev.count) || 0;
+          const addedWeightG = Number(ev.avgWeightG) || 0;
+          const addedBiomass = (addedCount * addedWeightG) / 1000;
+          const nextCount = prevCount + addedCount;
+          const nextBiomass = Math.round(prevBiomass + addedBiomass);
+          const nextAvgG = nextCount > 0 ? Math.round((nextBiomass * 1000) / nextCount) : addedWeightG;
+          return {
+            ...p,
+            species: ev.species || p.species,
+            fishCount: nextCount,
+            avgWeightG: nextAvgG,
+            biomassKg: nextBiomass,
+            stockDate: p.stockDate || ev.date,
+            status: p.status === 'maintenance' ? 'active' : p.status,
+            lastUpdated: nowIso,
+          };
+        });
+      } else if (ev.type === 'growth') {
+        updatedPonds = updatedPonds.map((p) => {
+          if (p.id !== ev.pondId) return p;
+          const mortality = Math.max(0, Number(ev.mortalityCount) || 0);
+          const nextCount = Math.max(0, (p.fishCount || 0) - mortality);
+          const nextAvgG = Number(ev.avgWeightG) || p.avgWeightG;
+          const nextBiomass = Math.round((nextCount * nextAvgG) / 1000);
+          const nextSurvival =
+            ev.survivalRate !== undefined && ev.survivalRate !== ''
+              ? Number(ev.survivalRate)
+              : p.survivalRate;
+          return {
+            ...p,
+            fishCount: nextCount,
+            avgWeightG: nextAvgG,
+            biomassKg: nextBiomass,
+            survivalRate: nextSurvival,
+            lastUpdated: nowIso,
+          };
+        });
+      } else if (ev.type === 'transfer') {
+        const moveCount = Math.max(0, Number(ev.count) || 0);
+        const sourcePond = updatedPonds.find((p) => p.id === ev.pondId);
+        const actualMove = sourcePond ? Math.min(moveCount, sourcePond.fishCount) : moveCount;
+        const moveAvgG = Number(ev.avgWeightG) || sourcePond?.avgWeightG || 0;
+        const moveBiomassKg = (actualMove * moveAvgG) / 1000;
+
+        updatedPonds = updatedPonds.map((p) => {
+          if (p.id === ev.pondId) {
+            const nextCount = Math.max(0, p.fishCount - actualMove);
+            const nextBiomass = Math.round((nextCount * p.avgWeightG) / 1000);
+            return { ...p, fishCount: nextCount, biomassKg: nextBiomass, lastUpdated: nowIso };
+          }
+          if (p.id === ev.toPondId) {
+            const prevBiomass = p.biomassKg || 0;
+            const nextCount = (p.fishCount || 0) + actualMove;
+            const nextBiomass = Math.round(prevBiomass + moveBiomassKg);
+            const nextAvgG =
+              nextCount > 0 ? Math.round((nextBiomass * 1000) / nextCount) : moveAvgG;
+            return {
+              ...p,
+              species: p.fishCount === 0 && sourcePond ? sourcePond.species : p.species,
+              fishCount: nextCount,
+              avgWeightG: nextAvgG,
+              biomassKg: nextBiomass,
+              stockDate: p.stockDate || ev.date,
+              status: p.status === 'maintenance' ? 'active' : p.status,
+              lastUpdated: nowIso,
+            };
+          }
+          return p;
+        });
+      } else if (ev.type === 'harvest') {
+        const hCount = Math.max(0, Number(ev.count) || 0);
+        const hWeightKg = Number(ev.weightKg) || 0;
+        const hAvgG = Number(ev.avgWeightG) || 0;
+        const hPrice = Number(ev.pricePerKg) || 0;
+        const hRevenue = Number(ev.revenue) || Math.round(hWeightKg * hPrice);
+
+        updatedPonds = updatedPonds.map((p) => {
+          if (p.id !== ev.pondId) return p;
+          const nextCount = Math.max(0, p.fishCount - hCount);
+          const nextBiomass = Math.max(0, Math.round(p.biomassKg - hWeightKg));
+          return {
+            ...p,
+            fishCount: nextCount,
+            biomassKg: nextBiomass,
+            status: nextCount === 0 ? 'maintenance' : p.status,
+            lastUpdated: nowIso,
+          };
+        });
+
+        updatedHarvests = [
+          {
+            id: generateId('hrv'),
+            pondId: ev.pondId,
+            species: ev.species,
+            date: ev.date,
+            weightKg: hWeightKg,
+            avgWeightG: hAvgG,
+            pricePerKg: hPrice,
+            revenue: hRevenue,
+            buyer: ev.buyer || 'Direct Buyer',
+            grade: ev.grade || 'A',
+          },
+          ...updatedHarvests,
+        ];
+      }
+
+      return {
+        ...state,
+        ponds: updatedPonds,
+        harvests: updatedHarvests,
+        populationLogs: [ev, ...(state.populationLogs || [])],
+      };
+    }
+
+    case 'DELETE_POPULATION_LOG':
+      return {
+        ...state,
+        populationLogs: (state.populationLogs || []).filter((l) => l.id !== action.payload),
       };
 
     case 'ADD_TASK':
