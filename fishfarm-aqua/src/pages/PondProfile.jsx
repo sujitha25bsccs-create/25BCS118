@@ -30,6 +30,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { StatCard } from '../components/ui/StatCard';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { OxygenStatusIndicator } from '../components/ui/OxygenStatusIndicator';
 import { selectClass } from '../components/ui/FormField';
 import { PondFormModal } from '../components/ponds/PondFormModal';
 import { STATUS_LABELS } from '../components/ponds/PondCard';
@@ -207,9 +208,16 @@ export function PondProfile({ pondId, onBack, onSelectPond }) {
           <h3 className="text-base font-extrabold text-ocean-950 dark:text-white flex items-center gap-2">
             <Waves className="w-4 h-4 text-ocean-600" /> Pond Profile Specifications
           </h3>
-          <Badge variant={waterEval.severity} dot>
-            Water: {waterEval.severity}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <OxygenStatusIndicator
+              value={pond.waterParams.dissolvedOxygen}
+              thresholds={state.settings.thresholds}
+              size="md"
+            />
+            <Badge variant={waterEval.severity} dot>
+              Water: {waterEval.severity}
+            </Badge>
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[

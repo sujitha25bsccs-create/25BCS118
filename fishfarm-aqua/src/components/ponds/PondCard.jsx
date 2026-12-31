@@ -10,8 +10,8 @@ import {
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { OxygenStatusIndicator } from '../ui/OxygenStatusIndicator';
 import {
-  evaluateWaterReading,
   formatDate,
   formatNumber,
   formatWeight,
@@ -26,7 +26,6 @@ export const STATUS_LABELS = {
 };
 
 export function PondCard({ pond, thresholds, onView, onEdit, onDelete }) {
-  const waterEval = evaluateWaterReading(pond.waterParams, thresholds);
   const daysOfCulture = getDaysSince(pond.stockDate);
 
   return (
@@ -109,7 +108,7 @@ export function PondCard({ pond, thresholds, onView, onEdit, onDelete }) {
           <Thermometer className="w-3.5 h-3.5 text-mint-600" />
           {pond.waterParams.temperature}°C
         </span>
-        <Badge variant={waterEval.severity}>{waterEval.severity}</Badge>
+        <OxygenStatusIndicator value={pond.waterParams.dissolvedOxygen} thresholds={thresholds} />
       </div>
 
       {/* Footer actions */}

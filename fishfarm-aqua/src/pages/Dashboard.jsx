@@ -33,6 +33,12 @@ import { StatCard } from '../components/ui/StatCard';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import {
+  OxygenStatusIndicator,
+  OxygenStatusLegend,
+  getOxygenCondition,
+  getOxygenConfig,
+} from '../components/ui/OxygenStatusIndicator';
+import {
   evaluateWaterReading,
   formatNumber,
   formatWeight,
@@ -129,14 +135,7 @@ export function Dashboard({ onNavigate }) {
   const oxygenByPond = useMemo(() => {
     return metrics.activePonds.map((p) => {
       const doVal = p.waterParams.dissolvedOxygen;
-      const status =
-        doVal < thresholds.doCritical
-          ? 'critical'
-          : doVal < thresholds.doMin
-            ? 'warning'
-            : doVal >= 7.0
-              ? 'high'
-              : 'optimal';
+      const status = getOxygenCondition(doVal, thresholds);
       return {
         code: p.code,
         name: p.name,
@@ -170,12 +169,7 @@ export function Dashboard({ onNavigate }) {
     boxShadow: '0 8px 24px -6px rgba(2, 123, 189, 0.16)',
   };
 
-  const barColorForStatus = (status) => {
-    if (status === 'critical') return '#f43f5e';
-    if (status === 'warning') return '#f59e0b';
-    if (status === 'high') return '#22c567';
-    return '#027bbd';
-  };
+  const barColorForStatus = (status) => getOxygenConfig(status).stroke;
 
   const wqiLabel =
     metrics.wqiScore >= 85
@@ -286,17 +280,7 @@ export function Dashboard({ onNavigate }) {
                 mg/L)
               </p>
             </div>
-            <div className="flex items-center gap-3 text-[11px] font-semibold">
-              <span className="inline-flex items-center gap-1.5 text-mint-700 dark:text-mint-300">
-                <span className="w-2.5 h-2.5 rounded-full bg-mint-500" /> High (≥7.0)
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-ocean-700 dark:text-sky-300">
-                <span className="w-2.5 h-2.5 rounded-full bg-ocean-600" /> Safe
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-300">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Low
-              </span>
-            </div>
+            <OxygenStatusLegend thresholds={thresholds} />
           </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -587,7 +571,6 @@ export function Dashboard({ onNavigate }) {
                   const res = evaluateWaterReading(pond.waterParams, thresholds);
                   const doVal = pond.waterParams.dissolvedOxygen;
                   const doPct = Math.min(100, Math.round((doVal / 10) * 100));
-                  const doLow = doVal < thresholds.doMin;
                   return (
                     <tr
                       key={pond.id}
@@ -612,19 +595,14 @@ export function Dashboard({ onNavigate }) {
                       <td className="py-3.5 px-3 tabular-nums font-semibold text-ocean-900 dark:text-slate-200">
                         {formatNumber(pond.fishCount)}
                       </td>
-                      <td className="py-3.5 px-3 min-w-[120px]">
-                        <div className="flex items-center justify-between text-xs mb-1">
+                      <td className="py-3.5 px-3 min-w-[140px]">
+                        <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
                           <span className="font-bold tabular-nums">{doVal} mg/L</span>
+                          <OxygenStatusIndicator value={doVal} thresholds={thresholds} showIcon={false} />
                         </div>
-                        <div className="h-1.5 w-24 rounded-full bg-ocean-50 dark:bg-navy-800 overflow-hidden">
+                        <div className="h-1.5 w-full rounded-full bg-ocean-50 dark:bg-navy-800 overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${
-                              doVal < thresholds.doCritical
-                                ? 'bg-rose-500'
-                                : doLow
-                                  ? 'bg-amber-400'
-                                  : 'bg-gradient-to-r from-ocean-500 to-mint-400'
-                            }`}
+                            className={`h-full rounded-full ${getOxygenConfig(getOxygenCondition(doVal, thresholds)).bar}`}
                             style={{ width: `${doPct}%` }}
                           />
                         </div>

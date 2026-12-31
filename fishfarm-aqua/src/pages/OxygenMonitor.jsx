@@ -29,6 +29,12 @@ import { Card } from '../components/ui/Card';
 import { StatCard } from '../components/ui/StatCard';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import {
+  OxygenStatusIndicator,
+  OxygenStatusLegend,
+  getOxygenCondition,
+  getOxygenConfig,
+} from '../components/ui/OxygenStatusIndicator';
 import { exportToCSV, generateId } from '../utils/formatters';
 
 const LINE_COLORS = ['#027bbd', '#22c567', '#35b7f1', '#0ea5e9', '#16a352', '#86efb2'];
@@ -49,27 +55,13 @@ function formatClock(date = new Date()) {
   });
 }
 
-function getDOStatus(value, thresholds) {
-  if (value < thresholds.doCritical) return 'critical';
-  if (value < thresholds.doMin) return 'warning';
-  if (value >= 7.0) return 'high';
-  return 'optimal';
-}
-
-function statusStroke(status) {
-  if (status === 'critical') return '#f43f5e';
-  if (status === 'warning') return '#f59e0b';
-  if (status === 'high') return '#22c567';
-  return '#027bbd';
-}
-
 function OxygenRadialGauge({ value, max = 10, status }) {
   const pct = Math.max(0, Math.min(1, value / max));
   const radius = 42;
   const circumference = 2 * Math.PI * radius;
   const arcLen = circumference * 0.75; // 270-degree gauge
   const dashOffset = arcLen * (1 - pct);
-  const stroke = statusStroke(status);
+  const stroke = getOxygenConfig(status).stroke;
 
   return (
     <div className="relative w-28 h-28 flex items-center justify-center shrink-0">
@@ -198,13 +190,17 @@ export function OxygenMonitor() {
         next[pond.id] = { do: nextDo, prevDo: curr.do, temp: nextTemp };
         nextPoint[pond.code] = nextDo;
 
-        // Log threshold crossings
-        if (curr.do >= thresholds.doMin && nextDo < thresholds.doMin) {
-          pushEvent('warning', `${pond.code} dropped below safe DO min (${nextDo} mg/L)`);
-        } else if (curr.do < thresholds.doMin && nextDo >= thresholds.doMin) {
-          pushEvent('optimal', `${pond.code} recovered into safe DO range (${nextDo} mg/L)`);
-        } else if (curr.do >= thresholds.doCritical && nextDo < thresholds.doCritical) {
-          pushEvent('critical', `${pond.code} CRITICAL oxygen alert (${nextDo} mg/L)!`);
+        // Log threshold crossings using Normal / Low / Critical
+        const prevCond = getOxygenCondition(curr.do, thresholds);
+        const nextCond = getOxygenCondition(nextDo, thresholds);
+        if (prevCond !== nextCond) {
+          if (nextCond === 'critical') {
+            pushEvent('critical', `${pond.code} entered CRITICAL oxygen (${nextDo} mg/L)!`);
+          } else if (nextCond === 'low') {
+            pushEvent('warning', `${pond.code} entered LOW oxygen condition (${nextDo} mg/L)`);
+          } else {
+            pushEvent('optimal', `${pond.code} returned to NORMAL oxygen (${nextDo} mg/L)`);
+          }
         }
       });
       return next;
@@ -293,19 +289,31 @@ export function OxygenMonitor() {
         prevDo: p.waterParams.dissolvedOxygen,
         temp: p.waterParams.temperature,
       };
-      return { pond: p, ...r, status: getDOStatus(r.do, thresholds) };
+      return { pond: p, ...r, status: getOxygenCondition(r.do, thresholds) };
     });
     if (items.length === 0) {
-      return { avg: 0, low: null, high: null, belowMin: 0, items: [] };
+      return {
+        avg: 0,
+        low: null,
+        high: null,
+        belowMin: 0,
+        counts: { normal: 0, low: 0, critical: 0 },
+        items: [],
+      };
     }
     const avg = items.reduce((s, i) => s + i.do, 0) / items.length;
     const sorted = [...items].sort((a, b) => a.do - b.do);
-    const belowMin = items.filter((i) => i.do < thresholds.doMin).length;
+    const counts = {
+      normal: items.filter((i) => i.status === 'normal').length,
+      low: items.filter((i) => i.status === 'low').length,
+      critical: items.filter((i) => i.status === 'critical').length,
+    };
     return {
       avg: Number(avg.toFixed(2)),
       low: sorted[0],
       high: sorted[sorted.length - 1],
-      belowMin,
+      belowMin: counts.low + counts.critical,
+      counts,
       items,
     };
   }, [monitoredPonds, readings, thresholds]);
@@ -427,6 +435,21 @@ export function OxygenMonitor() {
         />
       </div>
 
+      {/* Status Legend & Live Condition Counts */}
+      <Card padding="p-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-extrabold text-ocean-950 dark:text-white">
+              Oxygen Level Status Overview
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Live count of ponds in Normal, Low, and Critical dissolved oxygen conditions
+            </p>
+          </div>
+          <OxygenStatusLegend thresholds={thresholds} counts={summary.counts} />
+        </div>
+      </Card>
+
       {/* Per-Pond Live Radial Gauge Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         {summary.items.map(({ pond, do: doVal, prevDo, temp, status }) => {
@@ -441,9 +464,9 @@ export function OxygenMonitor() {
               padding="p-5"
               className={`flex flex-col transition-all duration-200 hover:shadow-soft ${
                 status === 'critical'
-                  ? 'border-rose-300 dark:border-rose-800'
-                  : status === 'warning'
-                    ? 'border-amber-300 dark:border-amber-800'
+                  ? 'border-rose-300 ring-2 ring-rose-200/70 dark:border-rose-700 dark:ring-rose-900/40'
+                  : status === 'low'
+                    ? 'border-amber-300 ring-1 ring-amber-200/70 dark:border-amber-700'
                     : ''
               }`}
             >
@@ -462,18 +485,7 @@ export function OxygenMonitor() {
                     </p>
                   </div>
                 </div>
-                <Badge
-                  variant={
-                    status === 'critical'
-                      ? 'critical'
-                      : status === 'warning'
-                        ? 'warning'
-                        : 'optimal'
-                  }
-                  dot
-                >
-                  {status === 'high' ? 'optimal' : status}
-                </Badge>
+                <OxygenStatusIndicator condition={status} />
               </div>
 
               {/* Gauge + Live Stats */}
@@ -522,7 +534,7 @@ export function OxygenMonitor() {
                     <Line
                       type="monotone"
                       dataKey="val"
-                      stroke={statusStroke(status)}
+                      stroke={getOxygenConfig(status).stroke}
                       strokeWidth={2}
                       dot={false}
                       isAnimationActive={false}
