@@ -28,6 +28,9 @@ function loadInitialState() {
       growthSamples: Array.isArray(parsed.growthSamples)
         ? parsed.growthSamples
         : INITIAL_STATE.growthSamples,
+      farmCosts: Array.isArray(parsed.farmCosts)
+        ? parsed.farmCosts
+        : INITIAL_STATE.farmCosts,
       populationLogs: Array.isArray(parsed.populationLogs)
         ? parsed.populationLogs
         : INITIAL_STATE.populationLogs,
@@ -295,6 +298,26 @@ function farmReducer(state, action) {
       return {
         ...state,
         harvests: state.harvests.filter((h) => h.id !== action.payload),
+      };
+
+    case 'ADD_FARM_COST':
+      return {
+        ...state,
+        farmCosts: [action.payload, ...(state.farmCosts || [])],
+      };
+
+    case 'UPDATE_FARM_COST':
+      return {
+        ...state,
+        farmCosts: (state.farmCosts || []).map((c) =>
+          c.id === action.payload.id ? { ...c, ...action.payload } : c
+        ),
+      };
+
+    case 'DELETE_FARM_COST':
+      return {
+        ...state,
+        farmCosts: (state.farmCosts || []).filter((c) => c.id !== action.payload),
       };
 
     case 'RECORD_POPULATION_EVENT': {
