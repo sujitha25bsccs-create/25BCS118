@@ -22,6 +22,7 @@ import { Inventory } from './pages/Inventory';
 import { AlertsTasks } from './pages/AlertsTasks';
 import { Staff } from './pages/Staff';
 import { Analytics } from './pages/Analytics';
+import { Reports } from './pages/Reports';
 import { Settings } from './pages/Settings';
 
 function AppContent() {
@@ -96,6 +97,8 @@ function AppContent() {
         return <Staff onOpenProfile={openPondProfile} />;
       case 'analytics':
         return <Analytics />;
+      case 'reports':
+        return <Reports />;
       case 'settings':
         return <Settings />;
       case 'dashboard':

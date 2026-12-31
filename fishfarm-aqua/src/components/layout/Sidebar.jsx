@@ -4,6 +4,7 @@ import {
   Boxes,
   DollarSign,
   Droplets,
+  FileText,
   Fish,
   HeartPulse,
   LayoutDashboard,
@@ -38,6 +39,7 @@ export const NAV_ITEMS = [
   { id: 'alerts', label: 'Alerts & Tasks', icon: Bell, showBadge: true },
   { id: 'staff', label: 'Staff', icon: Users },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'reports', label: 'Reports & PDF', icon: FileText },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
