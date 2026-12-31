@@ -13,6 +13,7 @@ import {
   Scale,
   Settings,
   TrendingUp,
+  Users,
   UtensilsCrossed,
   Waves,
   Wind,
@@ -35,6 +36,7 @@ export const NAV_ITEMS = [
   { id: 'fish-stock', label: 'Fish Stock', icon: Boxes },
   { id: 'inventory', label: 'Supplies & Feed', icon: Package },
   { id: 'alerts', label: 'Alerts & Tasks', icon: Bell, showBadge: true },
+  { id: 'staff', label: 'Staff', icon: Users },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];

@@ -31,6 +31,7 @@ function loadInitialState() {
       farmCosts: Array.isArray(parsed.farmCosts)
         ? parsed.farmCosts
         : INITIAL_STATE.farmCosts,
+      staff: Array.isArray(parsed.staff) ? parsed.staff : INITIAL_STATE.staff,
       populationLogs: Array.isArray(parsed.populationLogs)
         ? parsed.populationLogs
         : INITIAL_STATE.populationLogs,
@@ -318,6 +319,26 @@ function farmReducer(state, action) {
       return {
         ...state,
         farmCosts: (state.farmCosts || []).filter((c) => c.id !== action.payload),
+      };
+
+    case 'ADD_STAFF':
+      return {
+        ...state,
+        staff: [action.payload, ...(state.staff || [])],
+      };
+
+    case 'UPDATE_STAFF':
+      return {
+        ...state,
+        staff: (state.staff || []).map((m) =>
+          m.id === action.payload.id ? { ...m, ...action.payload } : m
+        ),
+      };
+
+    case 'DELETE_STAFF':
+      return {
+        ...state,
+        staff: (state.staff || []).filter((m) => m.id !== action.payload),
       };
 
     case 'RECORD_POPULATION_EVENT': {

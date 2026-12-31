@@ -20,6 +20,7 @@ import { ProfitLoss } from './pages/ProfitLoss';
 import { FishInventory } from './pages/FishInventory';
 import { Inventory } from './pages/Inventory';
 import { AlertsTasks } from './pages/AlertsTasks';
+import { Staff } from './pages/Staff';
 import { Analytics } from './pages/Analytics';
 import { Settings } from './pages/Settings';
 
@@ -91,6 +92,8 @@ function AppContent() {
         return <Inventory />;
       case 'alerts':
         return <AlertsTasks onNavigate={setActivePage} />;
+      case 'staff':
+        return <Staff onOpenProfile={openPondProfile} />;
       case 'analytics':
         return <Analytics />;
       case 'settings':
