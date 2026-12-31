@@ -15,6 +15,7 @@ import { WaterQuality } from './pages/WaterQuality';
 import { Feeding } from './pages/Feeding';
 import { FishHealth } from './pages/FishHealth';
 import { Harvests } from './pages/Harvests';
+import { Expenses } from './pages/Expenses';
 import { FishInventory } from './pages/FishInventory';
 import { Inventory } from './pages/Inventory';
 import { AlertsTasks } from './pages/AlertsTasks';
@@ -79,6 +80,8 @@ function AppContent() {
         return <FishHealth />;
       case 'harvests':
         return <Harvests />;
+      case 'expenses':
+        return <Expenses />;
       case 'fish-stock':
         return <FishInventory onOpenProfile={openPondProfile} />;
       case 'inventory':
