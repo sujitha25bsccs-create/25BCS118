@@ -26,6 +26,7 @@ export const INITIAL_STATE = {
     currency: 'USD',
     theme: 'light',
     alertSound: true,
+    browserNotifications: false,
     thresholds: DEFAULT_THRESHOLDS,
   },
   ponds: [
@@ -270,6 +271,8 @@ export const INITIAL_STATE = {
   ],
   resolvedAlerts: [],
   oxygenAlerts: [],
+  readNotifications: [],
+  dismissedNotifications: [],
   healthRecords: [
     {
       id: 'hlth-1',

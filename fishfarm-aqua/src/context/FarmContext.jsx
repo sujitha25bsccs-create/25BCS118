@@ -18,6 +18,10 @@ function loadInitialState() {
       healthRecords: Array.isArray(parsed.healthRecords)
         ? parsed.healthRecords
         : INITIAL_STATE.healthRecords,
+      readNotifications: Array.isArray(parsed.readNotifications) ? parsed.readNotifications : [],
+      dismissedNotifications: Array.isArray(parsed.dismissedNotifications)
+        ? parsed.dismissedNotifications
+        : [],
       populationLogs: Array.isArray(parsed.populationLogs)
         ? parsed.populationLogs
         : INITIAL_STATE.populationLogs,
@@ -504,6 +508,33 @@ function farmReducer(state, action) {
         oxygenAlerts: (state.oxygenAlerts || []).filter((a) => a.status === 'active'),
       };
 
+    case 'MARK_NOTIF_READ':
+      return {
+        ...state,
+        readNotifications: [...new Set([...(state.readNotifications || []), action.payload])],
+      };
+
+    case 'MARK_ALL_NOTIFS_READ':
+      return {
+        ...state,
+        readNotifications: [...new Set([...(state.readNotifications || []), ...action.payload])],
+      };
+
+    case 'DISMISS_NOTIF':
+      return {
+        ...state,
+        dismissedNotifications: [
+          ...new Set([...(state.dismissedNotifications || []), action.payload]),
+        ],
+      };
+
+    case 'RESTORE_NOTIFS':
+      return {
+        ...state,
+        dismissedNotifications: [],
+        readNotifications: [],
+      };
+
     case 'UPDATE_SETTINGS':
       return {
         ...state,
@@ -691,13 +722,203 @@ export function FarmProvider({ children }) {
     return list.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity]);
   }, [state.ponds, state.inventory, state.settings, state.resolvedAlerts]);
 
+  // Unified Automatic Notifications (Pond Alerts + Maintenance Reminders + Health Follow-Ups + Stock + Harvest)
+  const notifications = useMemo(() => {
+    const items = [];
+    const dismissed = state.dismissedNotifications || [];
+    const readIds = state.readNotifications || [];
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayMs = new Date(todayStr).getTime();
+
+    const add = (n) => {
+      if (dismissed.includes(n.id)) return;
+      items.push({ ...n, read: readIds.includes(n.id) });
+    };
+
+    // 1. Water Quality & Inventory Alerts
+    alerts.forEach((a) => {
+      add({
+        id: `notif-${a.id}`,
+        group: a.category === 'Inventory' ? 'stock' : a.category === 'Harvest' ? 'harvest' : 'alerts',
+        category: a.category,
+        severity: a.severity,
+        title: a.title,
+        detail: a.detail,
+        targetPage: a.targetPage,
+      });
+    });
+
+    // 2. Maintenance & Operational Task Reminders
+    state.tasks.forEach((task) => {
+      if (task.completed) return;
+      const dueMs = task.dueDate ? new Date(task.dueDate).getTime() : null;
+      const diffDays = dueMs !== null ? Math.round((dueMs - todayMs) / 86400000) : null;
+      if (diffDays !== null && diffDays <= 2) {
+        const pond = state.ponds.find((p) => p.id === task.pondId);
+        const timing =
+          diffDays < 0
+            ? `Overdue by ${Math.abs(diffDays)}d`
+            : diffDays === 0
+              ? 'Due today'
+              : `Due in ${diffDays}d`;
+        add({
+          id: `notif-task-${task.id}`,
+          group: 'maintenance',
+          category: 'Maintenance',
+          severity: diffDays < 0 ? 'critical' : diffDays === 0 || task.priority === 'high' ? 'warning' : 'info',
+          title: `${timing}: ${task.title}`,
+          detail: `${pond ? `${pond.code} · ` : ''}Assigned to ${task.assignee} · Priority: ${task.priority}`,
+          targetPage: 'alerts',
+        });
+      }
+    });
+
+    // Ponds currently in maintenance
+    state.ponds
+      .filter((p) => p.status === 'maintenance')
+      .forEach((p) => {
+        add({
+          id: `notif-maint-pond-${p.id}`,
+          group: 'maintenance',
+          category: 'Maintenance',
+          severity: 'info',
+          title: `${p.name} is offline for maintenance`,
+          detail: `Caretaker: ${p.caretaker} · Mark active once ready to restock.`,
+          targetPage: 'ponds',
+        });
+      });
+
+    // 3. Fish Health Follow-Up Reminders
+    (state.healthRecords || []).forEach((rec) => {
+      if (rec.status === 'resolved') return;
+      const pond = state.ponds.find((p) => p.id === rec.pondId);
+      const fuMs = rec.followUpDate ? new Date(rec.followUpDate).getTime() : null;
+      const diffDays = fuMs !== null ? Math.round((fuMs - todayMs) / 86400000) : null;
+
+      if (rec.severity === 'critical' || rec.severity === 'high' || (diffDays !== null && diffDays <= 3)) {
+        const timing =
+          diffDays === null
+            ? 'Active case'
+            : diffDays < 0
+              ? `Follow-up overdue (${Math.abs(diffDays)}d)`
+              : diffDays === 0
+                ? 'Follow-up today'
+                : `Follow-up in ${diffDays}d`;
+        add({
+          id: `notif-health-${rec.id}`,
+          group: 'health',
+          category: 'Fish Health',
+          severity: rec.severity === 'critical' || (diffDays !== null && diffDays < 0) ? 'critical' : 'warning',
+          title: `${pond?.code || 'Pond'} — ${rec.disease}`,
+          detail: `${timing} · ${rec.symptoms?.slice(0, 2).join(', ') || rec.category}`,
+          targetPage: 'health',
+        });
+      }
+    });
+
+    // 4. Pending Daily Feeding Reminder
+    const pendingFeeds = state.feedingSchedule.filter((s) => s.status === 'pending');
+    if (pendingFeeds.length > 0) {
+      add({
+        id: `notif-feed-pending-${todayStr}`,
+        group: 'maintenance',
+        category: 'Feeding Reminder',
+        severity: 'info',
+        title: `${pendingFeeds.length} feeding session${pendingFeeds.length === 1 ? '' : 's'} remaining today`,
+        detail: `Next scheduled at ${pendingFeeds[0].time} (${pendingFeeds[0].quantityKg} kg ${pendingFeeds[0].feedType})`,
+        targetPage: 'feeding',
+      });
+    }
+
+    // 5. Upcoming Target Harvest Reminder (within 7 days)
+    state.ponds.forEach((p) => {
+      if (!p.targetHarvestDate || p.status === 'maintenance' || p.status === 'harvest_ready') return;
+      const diffDays = Math.round((new Date(p.targetHarvestDate).getTime() - todayMs) / 86400000);
+      if (diffDays >= 0 && diffDays <= 7) {
+        add({
+          id: `notif-harvest-soon-${p.id}`,
+          group: 'harvest',
+          category: 'Harvest',
+          severity: 'info',
+          title: `Upcoming harvest: ${p.name}`,
+          detail: `Target date in ${diffDays}d (${p.targetHarvestDate}) · Est. ${p.biomassKg.toLocaleString()} kg`,
+          targetPage: 'harvests',
+        });
+      }
+    });
+
+    const severityOrder = { critical: 0, warning: 1, info: 2 };
+    return items.sort((a, b) => {
+      if (a.read !== b.read) return a.read ? 1 : -1;
+      return severityOrder[a.severity] - severityOrder[b.severity];
+    });
+  }, [
+    alerts,
+    state.tasks,
+    state.ponds,
+    state.healthRecords,
+    state.feedingSchedule,
+    state.readNotifications,
+    state.dismissedNotifications,
+  ]);
+
+  const unreadNotificationCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
+  );
+
+  // Send browser desktop notification if opted in & permitted
+  const sendDesktopNotification = (title, body) => {
+    try {
+      if (
+        state.settings.browserNotifications &&
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'granted'
+      ) {
+        new Notification(title, { body });
+      }
+    } catch {
+      // Ignore browser notification errors
+    }
+  };
+
+  // Update triggerOxygenAlert to also dispatch browser notification
+  const triggerOxygenAlertWithPush = (args) => {
+    triggerOxygenAlert(args);
+    sendDesktopNotification(
+      `${args.condition === 'critical' ? 'CRITICAL' : 'Low'} Oxygen Alert — ${args.pond.code}`,
+      `${args.pond.name} dropped to ${Number(args.doValue).toFixed(1)} mg/L (safe min: ${state.settings.thresholds.doMin} mg/L).`
+    );
+  };
+
+  // Automatically surface one gentle summary toast on mount if urgent unread items exist
+  useEffect(() => {
+    const key = 'aquaflow_startup_notif_shown';
+    if (sessionStorage.getItem(key)) return;
+    const urgent = notifications.filter(
+      (n) => !n.read && (n.severity === 'critical' || n.severity === 'warning')
+    );
+    if (urgent.length > 0) {
+      sessionStorage.setItem(key, '1');
+      notify(
+        `${urgent.length} important pond alert${urgent.length === 1 ? '' : 's'} / reminder${urgent.length === 1 ? '' : 's'} need attention`,
+        'info'
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const value = {
     state,
     dispatch,
     alerts,
+    notifications,
+    unreadNotificationCount,
     activeOxygenAlerts,
-    triggerOxygenAlert,
+    triggerOxygenAlert: triggerOxygenAlertWithPush,
     resolveOxygenAlertByPond,
+    sendDesktopNotification,
     toasts,
     notify,
     dismissToast,

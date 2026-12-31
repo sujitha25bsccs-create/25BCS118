@@ -3,12 +3,11 @@ import { useFarm } from '../../context/FarmContext';
 import { useAuth } from '../../context/AuthContext';
 import { NAV_ITEMS } from './Sidebar';
 
-export function Header({ activePage, onOpenMobile, onNavigate }) {
-  const { state, dispatch, alerts, notify } = useFarm();
+export function Header({ activePage, onOpenMobile, onOpenNotifications }) {
+  const { state, dispatch, unreadNotificationCount, notify } = useFarm();
   const { user, logout } = useAuth();
   const currentNav = NAV_ITEMS.find((n) => n.id === activePage);
   const isDark = state.settings.theme === 'dark';
-  const alertCount = alerts.length;
 
   const displayName = user?.name || state.settings.manager;
   const roleLabel = user?.role === 'owner' ? 'Farm Owner' : user?.role === 'staff' ? 'Farm Staff' : 'Farm Manager';
@@ -57,14 +56,16 @@ export function Header({ activePage, onOpenMobile, onNavigate }) {
 
       <div className="flex items-center gap-2 shrink-0">
         <button
-          onClick={() => onNavigate('alerts')}
+          onClick={onOpenNotifications}
           className="relative p-2.5 rounded-xl bg-ocean-50/70 dark:bg-navy-800 text-ocean-700 dark:text-sky-200 hover:bg-ocean-100 dark:hover:bg-slate-800 transition-colors border border-sky-100 dark:border-slate-700"
-          aria-label="View alerts"
-          title="Alerts & Tasks"
+          aria-label="Open notifications"
+          title="Notifications & Reminders"
         >
           <Bell className="w-4 h-4" />
-          {alertCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-navy-800" />
+          {unreadNotificationCount > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center tabular-nums ring-2 ring-white dark:ring-navy-900">
+              {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
+            </span>
           )}
         </button>
 
