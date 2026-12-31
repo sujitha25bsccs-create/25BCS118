@@ -79,10 +79,11 @@ function farmReducer(state, action) {
     }
 
     case 'COMPLETE_SCHEDULED_FEED': {
-      const { scheduleId } = action.payload;
+      const { scheduleId, actualQty, appetite = 'high', note = '' } = action.payload;
       const item = state.feedingSchedule.find((s) => s.id === scheduleId);
       if (!item || item.status === 'done') return state;
 
+      const qtyUsed = actualQty !== undefined ? Number(actualQty) : item.quantityKg;
       const now = new Date();
       const timeLabel = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       const pond = state.ponds.find((p) => p.id === item.pondId);
@@ -93,21 +94,24 @@ function farmReducer(state, action) {
         date: now.toISOString().slice(0, 10),
         time: timeLabel,
         feedType: item.feedType,
-        quantityKg: item.quantityKg,
-        appetite: 'high',
+        quantityKg: qtyUsed,
+        appetite,
+        note: note || `Scheduled slot (${item.time})`,
         recordedBy: pond?.caretaker || state.settings.manager,
       };
 
       const updatedInventory = state.inventory.map((inv) =>
         inv.id === item.inventoryId || inv.name === item.feedType
-          ? { ...inv, quantity: Math.max(0, Number((inv.quantity - item.quantityKg).toFixed(1))) }
+          ? { ...inv, quantity: Math.max(0, Number((inv.quantity - qtyUsed).toFixed(1))) }
           : inv
       );
 
       return {
         ...state,
         feedingSchedule: state.feedingSchedule.map((s) =>
-          s.id === scheduleId ? { ...s, status: 'done', completedAt: timeLabel } : s
+          s.id === scheduleId
+            ? { ...s, status: 'done', completedAt: timeLabel, actualQty: qtyUsed }
+            : s
         ),
         feedingLogs: [newLog, ...state.feedingLogs],
         inventory: updatedInventory,
@@ -146,10 +150,24 @@ function farmReducer(state, action) {
         ),
       };
 
+    case 'UPDATE_SCHEDULE_ITEM':
+      return {
+        ...state,
+        feedingSchedule: state.feedingSchedule
+          .map((s) => (s.id === action.payload.id ? { ...s, ...action.payload } : s))
+          .sort((a, b) => a.time.localeCompare(b.time)),
+      };
+
     case 'DELETE_SCHEDULE_ITEM':
       return {
         ...state,
         feedingSchedule: state.feedingSchedule.filter((s) => s.id !== action.payload),
+      };
+
+    case 'DELETE_FEED_LOG':
+      return {
+        ...state,
+        feedingLogs: state.feedingLogs.filter((l) => l.id !== action.payload),
       };
 
     case 'ADD_INVENTORY_ITEM':
